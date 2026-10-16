@@ -1,0 +1,215 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\input{preamble}
+\title{Lecture 6 --- Market Risk}
+\subtitle{VaR, Expected Shortfall, Extreme Value Theory and Backtesting}
+
+\begin{document}
+\maketitle
+
+\begin{frame}{Roadmap}
+\tableofcontents
+\end{frame}
+
+% ==================================================================
+\section{Risk measures}
+% ==================================================================
+\begin{frame}{Value-at-Risk}
+Loss $L_{t+1}=-r_{t+1}$ (or $-\Delta V$). At level $p$ (e.g.\ 1\%):
+\[\VaR_{t}(p)=\inf\{\ell:\Pr_t(L_{t+1}>\ell)\le p\}=F^{-1}_{L,t}(1-p).\]
+\begin{itemize}
+  \item Conditional on $\F_t$: a one-step-ahead \alert{quantile forecast}.
+  \item Regulatory use since the 1996 Basel Amendment (10-day, 99\%); internal models.
+  \item Normal: $\VaR=-\mu_{t+1}+\sigma_{t+1}z_{1-p}$; $z_{0.99}=2.326$.
+\end{itemize}
+\begin{alertblock}{Shortcomings}
+Silent about the size of losses beyond VaR; \alert{not subadditive} in general:
+$\VaR(L_1+L_2)>\VaR(L_1)+\VaR(L_2)$ is possible $\Rightarrow$ may penalize diversification.
+\end{alertblock}
+\src{Hurn, Martin, Phillips \& Yu (2020), Ch.~2 and 18; Morettin \& Valls Pereira (2022), Ch.~7; McNeil, Frey \& Embrechts (2015), Ch.~2, 5, 9.}
+\end{frame}
+
+\begin{frame}[shrink=4]{Expected Shortfall}
+\[\ES_t(p)=\E_t\big(L_{t+1}\mid L_{t+1}\ge\VaR_t(p)\big)=\frac1p\int_{1-p}^1F^{-1}_{L,t}(u)\,du.\]
+\begin{itemize}
+  \item \textbf{Coherent} (Artzner et al., 1999): monotone, translation invariant, positively homogeneous, subadditive.
+  \item Basel III / FRTB (2016--): 97.5\% ES replaces 99\% VaR for market risk (similar under normality:
+        $\ES_{2.5\%}=2.338\sigma$ vs.\ $\VaR_{1\%}=2.326\sigma$).
+  \item Normal: $\ES(p)=-\mu+\sigma\,\phi(z_p)/p$.
+  \item Standardized $t_\nu$: $\ES(p)=-\mu+\sigma\sqrt{\tfrac{\nu-2}{\nu}}\,\dfrac{f_\nu(t_p)}{p}\,\dfrac{\nu+t_p^2}{\nu-1}$.
+  \item ES is \alert{not elicitable} alone (Gneiting, 2011), but (VaR, ES) is jointly elicitable (Fissler \& Ziegel, 2016)
+        $\Rightarrow$ consequences for backtesting.
+\end{itemize}
+\end{frame}
+
+% ==================================================================
+\section{Forecasting VaR and ES}
+% ==================================================================
+\begin{frame}{Approaches}
+\begin{center}\small
+\begin{tabular}{lll}
+\toprule
+Method & Distribution & Dynamics \\
+\midrule
+Historical simulation (HS) & empirical, window $W$ & none (window) \\
+Weighted HS (Boudoukh et al.) & empirical, weights $\lambda^j$ & implicit \\
+RiskMetrics & normal & EWMA \\
+GARCH-normal / GARCH-$t$ / skewed-$t$ & parametric & GARCH \\
+Filtered HS (Barone-Adesi et al.) & empirical std.\ residuals & GARCH \\
+GARCH--EVT (McNeil \& Frey, 2000) & GPD tail of std.\ residuals & GARCH \\
+CAViaR (Engle \& Manganelli, 2004) & none & quantile autoregression \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item Key lesson: \alert{conditional} scaling by $\sigma_{t+1}$ matters more than the choice of distribution;
+        but the tail shape matters at 1\% and beyond.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Historical simulation and its problems}
+\[\widehat{\VaR}_t(p)=\text{empirical }(1-p)\text{ quantile of }\{L_{t-W+1},\dots,L_t\}.\]
+\begin{itemize}
+  \item Non-parametric, easy, captures fat tails and skewness \emph{unconditionally}.
+  \item Slow reaction to volatility changes: VaR jumps when an extreme loss enters/leaves the window
+        (``ghost effects'').
+  \item With $W=250$, the 1\% quantile depends on 2--3 observations.
+  \item Pritsker (2006): HS under-reacts in crises.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Filtered historical simulation and GARCH--EVT}
+\begin{enumerate}
+  \item Fit $r_t=\mu+\sigma_t z_t$ with GJR-GARCH by QML; obtain $\hat z_t=(r_t-\hat\mu)/\hat\sigma_t$.
+  \item \textbf{FHS}: $\widehat{\VaR}_t=-\hat\mu+\hat\sigma_{t+1}\,\hat q_{1-p}(-\hat z)$,
+        $\widehat{\ES}_t=-\hat\mu+\hat\sigma_{t+1}\,\overline{(-\hat z)}_{\,-\hat z\ge\hat q}$.
+  \item \textbf{GARCH--EVT}: fit a GPD to the largest standardized losses $-\hat z$ above a threshold $u$, compute the
+        tail quantile and ES, rescale by $\hat\sigma_{t+1}$.
+\end{enumerate}
+\begin{itemize}
+  \item Residuals are approximately iid $\Rightarrow$ EVT assumptions more plausible than for raw returns.
+  \item Multi-day horizons: simulate paths (bootstrap $\hat z$) instead of $\sqrt h$ scaling.
+\end{itemize}
+\end{frame}
+
+% ==================================================================
+\section{Extreme value theory}
+% ==================================================================
+\begin{frame}{Block maxima: the GEV distribution}
+Fisher--Tippett--Gnedenko: if normalized maxima $M_n=\max(X_1,\dots,X_n)$ converge, the limit is
+\[H_\xi(z)=\exp\big\{-(1+\xi z)^{-1/\xi}\big\},\qquad 1+\xi z>0,\qquad z=\frac{m-\mu}{\sigma}.\]
+\begin{itemize}
+  \item $\xi>0$: \textbf{Fr\'echet} (heavy tails, $\Pr(X>x)\sim x^{-1/\xi}$) --- Student-$t$, financial returns;
+  \item $\xi=0$: \textbf{Gumbel} (thin, exponential tails) --- normal, lognormal;
+  \item $\xi<0$: \textbf{Weibull} (finite endpoint).
+  \item Tail index $\alpha=1/\xi$ = number of finite moments. (Hurn et al.\ write $k=-\xi$.)
+  \item Estimate $(\mu,\sigma,\xi)$ by ML on monthly or quarterly maxima of daily losses; Wald test of $\xi=0$.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Peaks over threshold: the GPD}
+Pickands--Balkema--de Haan: for a high threshold $u$, excesses $Y=X-u\mid X>u$ are approximately
+\[G_{\xi,\beta}(y)=1-\Big(1+\frac{\xi y}{\beta}\Big)^{-1/\xi},\qquad y\ge0.\]
+Tail estimator (Smith, 1987), with $N_u$ exceedances in $n$ observations:
+\[\widehat{\VaR}(p)=u+\frac{\hat\beta}{\hat\xi}\Big[\Big(\frac{n}{N_u}p\Big)^{-\hat\xi}-1\Big],\qquad
+\widehat{\ES}(p)=\frac{\widehat{\VaR}(p)}{1-\hat\xi}+\frac{\hat\beta-\hat\xi u}{1-\hat\xi}.\]
+\begin{itemize}
+  \item Threshold choice: bias--variance trade-off; mean excess plot (linear above $u$), stability of $\hat\xi$.
+  \item Uses all extreme observations, not only block maxima $\Rightarrow$ more efficient.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Hill estimator}
+Order the losses $X_{(1)}\ge X_{(2)}\ge\dots$; with the $k$ largest:
+\[\hat\xi^{H}_k=\frac1k\sum_{i=1}^k\log X_{(i)}-\log X_{(k+1)},\qquad \sqrt k(\hat\xi^H_k-\xi)\dto N(0,\xi^2).\]
+\begin{itemize}
+  \item Hill plot: $\hat\xi^H_k$ vs.\ $k$; choose a stable region.
+  \item Hurn et al.: S\&P 500 daily losses 1960--2017, $k=100$ $\Rightarrow$ $\hat\xi\approx0.34$, $\hat\alpha\approx3$ (``cubic law'').
+  \item Quantile estimator (Weissman): $\widehat{\VaR}(p)=X_{(k+1)}\big(\tfrac{k}{np}\big)^{\hat\xi}$.
+  \item Dependence (clustering) inflates the variance: extremal index, declustering.
+\end{itemize}
+\end{frame}
+
+% ==================================================================
+\section{Backtesting}
+% ==================================================================
+\begin{frame}{Hit sequence}
+\[I_{t+1}=\mathbb 1\{L_{t+1}>\VaR_t(p)\}.\]
+Correct conditional coverage (Christoffersen, 1998): $\{I_t\}$ iid Bernoulli($p$) $\iff$ $\E(I_{t+1}-p\mid\F_t)=0$.
+\begin{itemize}
+  \item \textbf{Unconditional coverage} (Kupiec, 1995), $x$ hits in $n$ days, $\hat\pi=x/n$:
+        \[LR_{uc}=-2\log\frac{(1-p)^{n-x}p^x}{(1-\hat\pi)^{n-x}\hat\pi^x}\dto\chi^2_1.\]
+  \item \textbf{Independence} (first-order Markov): $\pi_{01}=\pi_{11}$, $LR_{ind}\dto\chi^2_1$.
+  \item \textbf{Conditional coverage}: $LR_{cc}=LR_{uc}+LR_{ind}\dto\chi^2_2$.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Regression-based and regulatory tests}
+\textbf{Dynamic quantile test} (Engle \& Manganelli, 2004):
+\[I_{t}-p=\delta_0+\sum_{j=1}^4\delta_j(I_{t-j}-p)+\delta_5\VaR_{t-1}+u_t,\qquad
+DQ=\frac{\hat{\bb\delta}'\bb X'\bb X\hat{\bb\delta}}{p(1-p)}\dto\chi^2_6.\]
+\textbf{Basel traffic light} (250 days, 99\% VaR):
+\begin{center}\small
+\begin{tabular}{lcc}
+\toprule
+Zone & Exceptions & Capital multiplier \\
+\midrule
+Green & 0--4 & 3.00 \\
+Yellow & 5--9 & 3.40--3.85 \\
+Red & $\ge10$ & 4.00 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{frame}
+
+\begin{frame}{Backtesting ES}
+\begin{itemize}
+  \item \textbf{Exceedance residuals} (McNeil \& Frey, 2000): $e_{t+1}=(L_{t+1}-\ES_t)/\sigma_{t+1}$ on hit days has mean zero;
+        bootstrap test.
+  \item \textbf{Acerbi \& Szekely (2014)}: $Z_2=-\frac{1}{Tp}\sum_t\frac{L_tI_t}{\ES_t}+1$; expected value 0 under $H_0$,
+        negative if ES under-estimated; simulated critical values.
+  \item \textbf{Cumulative violations} (Du \& Escanciano, 2017): $H_t=\frac1p(p-u_t)\mathbb 1(u_t\le p)$, $u_t=F_t(-L_t)$
+        --- tests on the ``cumulative hit''.
+  \item \textbf{Comparative backtesting}: joint (VaR, ES) scoring functions (Fissler, Ziegel \& Gneiting, 2016; Patton, Ziegel \& Chen, 2019)
+        + Diebold--Mariano.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Comparing quantile forecasts}
+\begin{itemize}
+  \item Tick (pinball) loss: $\rho_p(L-\VaR)=\big(p-\mathbb 1\{L>\VaR\}\big)\cdot(\VaR-L)$ for the loss tail --- strictly consistent for quantiles.
+  \item Diebold--Mariano on tick losses; Model Confidence Set.
+  \item PIT and density forecast evaluation: $u_t=\hat F_t(r_t)$ iid $U(0,1)$ (Diebold, Gunther \& Tay, 1998; Berkowitz, 2001)
+        --- Hurn et al., Ch.~7.
+  \item Conditional quantile regression models (CAViaR) estimated by minimizing tick loss.
+\end{itemize}
+\end{frame}
+
+% ==================================================================
+\section{Summary}
+% ==================================================================
+\begin{frame}{Summary}
+\begin{itemize}
+  \item VaR is a conditional quantile; ES is coherent and is the Basel III/FRTB standard.
+  \item Conditional volatility + flexible tail (FHS, GARCH--EVT, $t$) generally beats HS.
+  \item EVT: GEV for block maxima, GPD for exceedances, Hill for the tail index; $\alpha\approx3$--$4$ for equities.
+  \item Backtests: coverage, independence, DQ; ES backtests and comparative backtesting with consistent scoring functions.
+\end{itemize}
+\textbf{Tutorial 6}: IBOVESPA VaR/ES with five methods, EVT, backtests.
+\end{frame}
+
+\begin{frame}[shrink=12]{Readings}
+\footnotesize
+\begin{itemize}
+  \item McNeil, Frey \& Embrechts (2015), \textit{Quantitative Risk Management}, Ch.~2, 5, 9.
+  \item Christoffersen, P. (2012). \textit{Elements of Financial Risk Management}, 2nd ed.
+  \item Hurn, Martin, Phillips \& Yu (2020), Ch.~2, 7 and 18; Morettin \& Valls Pereira (2022), Ch.~7.
+  \item McNeil, A. \& Frey, R. (2000). Estimation of tail-related risk measures for heteroscedastic financial time series: An extreme value approach. \textit{JEF} 7, 271--300.
+  \item Christoffersen, P. (1998). Evaluating interval forecasts. \textit{IER} 39, 841--862.
+  \item Kupiec, P. (1995). Techniques for verifying the accuracy of risk measurement models. \textit{J.\ Derivatives} 3, 73--84.
+  \item Engle, R. \& Manganelli, S. (2004). CAViaR. \textit{JBES} 22, 367--381.
+  \item Artzner, P., Delbaen, F., Eber, J.-M. \& Heath, D. (1999). Coherent measures of risk. \textit{Math.\ Finance} 9, 203--228.
+  \item Acerbi, C. \& Szekely, B. (2014). Backtesting expected shortfall. \textit{Risk}, December.
+  \item Fissler, T. \& Ziegel, J. (2016). Higher order elicitability and Osband's principle. \textit{Annals of Statistics} 44, 1680--1707.
+\end{itemize}
+\end{frame}
+\end{document}

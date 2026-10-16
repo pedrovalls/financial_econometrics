@@ -1,0 +1,85 @@
+\documentclass[11pt]{article}
+\input{notes_preamble}
+\begin{document}
+\coursetitle{Tutorial 9}{Can Machine Learning Beat the Historical Mean?}{Equity premium and cross-sectional return prediction}
+
+\begin{keybox}[Learning goals]
+\begin{enumerate}
+\item Implement time-ordered training, validation and testing without look-ahead bias.
+\item Compare shrinkage, dimension-reduction and tree-based models for the equity premium.
+\item Replicate the design of \citet{GKX2020} on a panel of stocks and evaluate predictions statistically and economically.
+\end{enumerate}
+\end{keybox}
+
+\section*{Data and code}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\toprule
+Data & Source \\
+\midrule
+Goyal--Welch monthly predictors (dp, dy, ep, de, svar, b/m, ntis, tbl, lty, ltr, tms, dfy, dfr, infl) & Amit Goyal's website; \texttt{PredictorData.xlsx} in \texttt{Code/data/} \\
+Stock-month panel of excess returns and characteristics & Open Source Asset Pricing signals (Chen--Zimmermann) merged with CRSP (WRDS), or Economatica for B3; \texttt{panel.csv} in \texttt{Code/data/} \\
+\bottomrule
+\end{tabularx}
+\medskip
+Script: \texttt{Code/tutorial9.py} (\texttt{scikit-learn}). With \texttt{--simulate}, Part B uses a panel generated
+from a non-linear model with interactions, so the advantage of trees can be verified.
+
+\medskip\noindent\textbf{R version.} \texttt{Code/R/tutorial9.R} reproduces every step with the same options (\texttt{Rscript tutorial9.R} or \texttt{Rscript tutorial9.R --simulate}); the code listings below are in Python.
+
+\section{Part A --- The equity premium}
+\begin{lstlisting}
+models = {
+  "Ridge":   make_pipeline(StandardScaler(), RidgeCV(alphas=np.logspace(-2, 4, 30))),
+  "Lasso":   make_pipeline(StandardScaler(), LassoCV(cv=TimeSeriesSplit(5))),
+  "PLS (1)": make_pipeline(StandardScaler(), PLSRegression(1)),
+  "Random forest": RandomForestRegressor(300, max_depth=3, min_samples_leaf=20),
+  "Boosting": GradientBoostingRegressor(n_estimators=200, max_depth=2, learning_rate=0.02)}
+for t in range(t0, T):                       # expanding window, yearly refit
+    if (t - t0) % 12 == 0:
+        fitted = {m: mk().fit(X[:t], y[:t]) for m, mk in models.items()}
+    fc[m][t] = fitted[m].predict(X[t:t+1])
+\end{lstlisting}
+\begin{taskbox}[Task A1]
+\begin{enumerate}[label=(\alph*)]
+\item Out-of-sample period 1965--today. Report $R^2_{OS}$, the Clark--West statistic and the CER gain ($\gamma=3$, weights in
+$[0,1.5]$) for each model and for the mean-combination forecast.
+\item Plot the cumulative SSE difference relative to the historical mean for the best three models. Are gains concentrated in
+recessions (NBER dates)?
+\item Which predictors does the lasso select over time? Plot the coefficient paths.
+\item Impose the Campbell--Thompson restriction (non-negative forecasts). Which models benefit?
+\end{enumerate}
+\end{taskbox}
+
+\section{Part B --- The cross-section}
+\begin{lstlisting}
+# cross-sectional rank transformation of each characteristic to [-1, 1]
+panel[char] = panel.groupby("date")[char].transform(
+    lambda s: (s.rank(pct=True) - 0.5) * 2).fillna(0)
+r2 = 1 - np.sum((truth - pred)**2) / np.sum(truth**2)     # GKX pooled R2_OS
+\end{lstlisting}
+\begin{taskbox}[Task B1]
+\begin{enumerate}[label=(\alph*)]
+\item Train on the first half of the sample, refit yearly with an expanding window, and use the most recent 24 months for
+tuning. Compare OLS with size, book-to-market and momentum (OLS-3), elastic net, PCR, random forest, boosting and a neural network.
+\item Report the pooled $R^2_{OS}$ and Diebold--Mariano tests of each model against OLS-3.
+\item Form value- and equal-weighted decile portfolios on the predictions. Report the long--short mean, Sharpe ratio and FF5
+alpha. How much of the performance comes from micro-caps?
+\item Compute permutation importance for the random forest and for the network. Which characteristics matter?
+\item (Brazil) Repeat (a)--(c) for B3 stocks. With few stocks, compare a model trained on Brazil only with one trained on
+US data and applied to Brazilian characteristics.
+\end{enumerate}
+\end{taskbox}
+
+\section*{What to look for}
+\begin{itemize}
+\item For the equity premium, most models have $R^2_{OS}$ near zero or negative; combination and shrinkage are the most robust;
+CER gains can be positive even with small $R^2_{OS}$.
+\item In the cross-section, pooled $R^2_{OS}$ are tiny (tenths of a percent), but long--short portfolios sorted on ML
+predictions have high Sharpe ratios; trees and networks capture interactions missed by linear models.
+\item Results are sensitive to tuning and sample choices: report them transparently.
+\end{itemize}
+
+\begin{thebibliography}{9}\small
+\bibitem[Gu et~al.(2020)]{GKX2020} Gu, S., Kelly, B. and Xiu, D. (2020). Empirical asset pricing via machine learning. \textit{Review of Financial Studies}, 33, 2223--2273.
+\end{thebibliography}
+\end{document}

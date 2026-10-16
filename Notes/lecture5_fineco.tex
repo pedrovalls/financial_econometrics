@@ -1,0 +1,201 @@
+\documentclass[11pt]{article}
+\input{notes_preamble}
+\begin{document}
+\coursetitle{Lecture 5}{Multivariate Volatility: MGARCH, Realized Measures and HAR}{Lecture notes}
+
+\tableofcontents
+\vspace{1em}
+
+\section{Conditional covariance matrices}
+
+Let $\bb r_t\in\R^N$ be a vector of returns with conditional mean $\bb\mu_t$ and conditional covariance
+matrix $\bb H_t=\Var(\bb r_t\mid\F_{t-1})$. Most financial decisions depend on $\bb H_t$ rather than on
+individual variances: global minimum-variance weights $\bb w_t=\bb H_t^{-1}\bb1/(\bb1'\bb H_t^{-1}\bb1)$,
+time-varying betas $\beta_{im,t}=h_{im,t}/h_{mm,t}$, dynamic hedge ratios, portfolio Value-at-Risk and
+systemic-risk measures \citep[Ch.~14]{Hurn2020}. Modelling $\bb H_t$ raises two difficulties absent in the
+univariate case: $\bb H_t$ must be positive definite for all $t$, and the number of parameters grows
+quickly with $N$. The time-series course covered univariate GARCH and introduced DCC; this lecture
+develops multivariate models more fully and introduces realized measures built from high-frequency
+data \citep[Ch.~8 and 12]{MorettinValls2022}.
+
+\section{Multivariate GARCH}
+
+\subsection{Simple benchmarks}
+The rolling-window covariance and the RiskMetrics exponentially weighted moving average,
+$\bb H_t=(1-\lambda)\bb r_{t-1}\bb r_{t-1}'+\lambda\bb H_{t-1}$ with $\lambda=0.94$ for daily data, are
+positive definite by construction and require no estimation, but impose a common, non-mean-reverting
+dynamic on all elements. The constant conditional correlation model of \citet{Bollerslev1990},
+$\bb H_t=\bb D_t\bb R\bb D_t$ with $\bb D_t=\diag(h_{1t}^{1/2},\dots,h_{Nt}^{1/2})$ from univariate
+GARCH models, is easy to estimate but rules out the time variation in correlations that is central to
+diversification in crises.
+
+\subsection{VEC and BEKK}
+The VEC model of \citet{BEW1988} specifies each element of $\vech(\bb H_t)$ as a linear function of all
+elements of $\vech(\bb r_{t-1}\bb r_{t-1}')$ and $\vech(\bb H_{t-1})$; with $O(N^4)$ parameters and no
+guarantee of positive definiteness it is used only in restricted (diagonal) forms. The BEKK model of
+\citet{EngleKroner1995},
+\begin{equation}
+\bb H_t=\bb C\bb C'+\bb A\bb r_{t-1}\bb r_{t-1}'\bb A'+\bb B\bb H_{t-1}\bb B',
+\end{equation}
+is positive definite by construction and has $O(N^2)$ parameters. Diagonal and scalar versions reduce
+the parameter count further, and an asymmetric version adds $\bb G\bb\eta_{t-1}\bb\eta_{t-1}'\bb G'$ with
+$\bb\eta_t=\bb r_t\odot\mathbb 1(\bb r_t<0)$. Covariance targeting replaces $\bb C\bb C'$ with a
+function of the sample covariance, reducing the dimension of the numerical optimization. Hurn et al.\
+illustrate with the time-varying beta of Microsoft estimated from a bivariate BEKK. In practice BEKK is
+limited to small systems.
+
+\subsection{Dynamic conditional correlation}
+\citet{Engle2002} decomposes $\bb H_t=\bb D_t\bb R_t\bb D_t$ and models the correlation of the
+standardized residuals $\bb\varepsilon_t=\bb D_t^{-1}(\bb r_t-\bb\mu)$ through a proxy process
+\begin{equation}
+\bb Q_t=(1-a-b)\bar{\bb Q}+a\bb\varepsilon_{t-1}\bb\varepsilon_{t-1}'+b\bb Q_{t-1},\qquad
+\bb R_t=\diag(\bb Q_t)^{-1/2}\bb Q_t\diag(\bb Q_t)^{-1/2}.
+\end{equation}
+With correlation targeting ($\bar{\bb Q}$ the sample covariance of $\bb\varepsilon_t$) only two parameters
+govern the correlation dynamics, whatever $N$. \citet{Aielli2013} shows that the targeting step is
+inconsistent in general and proposes the corrected cDCC; \citet{CES2006} add asymmetry; the dynamic
+equicorrelation model of \citet{EngleKelly2012} restricts all correlations to be equal at each date, which
+makes very large systems tractable.
+
+\paragraph{Two-step estimation.} The Gaussian log-likelihood decomposes as
+\begin{equation}
+\ell=-\frac12\sum_t\big(N\log2\pi+2\log|\bb D_t|+\bb r_t'\bb D_t^{-2}\bb r_t\big)
+-\frac12\sum_t\big(\log|\bb R_t|+\bb\varepsilon_t'\bb R_t^{-1}\bb\varepsilon_t-\bb\varepsilon_t'\bb\varepsilon_t\big).
+\end{equation}
+The first term depends only on the univariate GARCH parameters and is maximized asset by asset; the
+second is then maximized over $(a,b)$ given $\hat{\bb\varepsilon}_t$. The estimator is consistent
+under correct specification of the conditional moments (QML), but standard errors must account for the
+first step \citep{EngleSheppard2001}. For large $N$, the composite likelihood built from bivariate
+pairs avoids inverting $N\times N$ matrices and the downward bias of $\hat a$
+\citep{PSSE2021}.
+
+\subsection{Applications}
+\paragraph{Dynamic hedging.} A hedger long the spot asset and short $\eta_t$ futures minimizes
+$\Var_{t-1}(r_{s,t}-\eta_tr_{f,t})$, so $\eta_t=h_{sf,t}/h_{ff,t}$; its performance is compared with the
+constant OLS hedge ratio by the out-of-sample variance reduction.
+\paragraph{Systemic risk.} The marginal expected shortfall of firm $i$ is its expected return when the
+market is in its left tail, $MES_{i,t}=\E_{t-1}(r_{it}\mid r_{mt}<C)$. Writing
+$r_{it}=\sigma_{it}\rho_{it}\varepsilon_{mt}+\sigma_{it}\sqrt{1-\rho_{it}^2}\xi_{it}$,
+\begin{equation}
+MES_{i,t}=\sigma_{it}\rho_{it}\E_{t-1}(\varepsilon_{mt}\mid\varepsilon_{mt}<C/\sigma_{mt})+\sigma_{it}\sqrt{1-\rho_{it}^2}\,\E_{t-1}(\xi_{it}\mid\varepsilon_{mt}<C/\sigma_{mt}),
+\end{equation}
+which a DCC model delivers \citep{BrownleesEngle2017}. SRISK converts the long-run MES into the capital a
+firm would need in a crisis.
+
+\section{Realized measures}
+
+\subsection{Realized variance}
+Suppose the log price follows $dp(s)=\mu(s)ds+\sigma(s)dW(s)$. The integrated variance over day $t$ is
+$IV_t=\int_{t-1}^t\sigma^2(s)ds$. With $M$ equally spaced intraday returns $r_{t,j}$, realized variance
+\begin{equation}
+RV_t=\sum_{j=1}^Mr_{t,j}^2\pto IV_t\qquad(M\to\infty),
+\end{equation}
+with $\sqrt M(RV_t-IV_t)\dto MN(0,2IQ_t)$, where $IQ_t=\int_{t-1}^t\sigma^4(s)ds$ is the integrated
+quarticity \citep{BNS2002}. Volatility thus becomes approximately observable, and can be modelled with
+standard time-series tools. Stylized facts of realized volatility include approximate log-normality,
+long memory, and near normality of returns standardized by $\sqrt{RV_t}$ \citep{ABDL2001,ABDL2003}.
+
+\subsection{Microstructure noise}
+Observed prices contain noise, $p^*_{t,j}=p_{t,j}+u_{t,j}$, from bid--ask bounce and price discreteness
+\citep[Ch.~16]{Hurn2020}. With iid noise, $\E(RV_t)=IV_t+2M\sigma_u^2$, which diverges as sampling becomes
+finer. The volatility signature plot (average $RV$ against the sampling interval) guides the choice of a
+sparse frequency, often five minutes. Better estimators use all the data: two-scale realized variance
+\citep{ZMA2005}, realized kernels \citep{BNHLS2008},
+$RK_t=\sum_{h=-H}^{H}k\big(h/(H+1)\big)\gamma_h$ with $\gamma_h=\sum_jr_{t,j}r_{t,j-h}$ and a smooth kernel
+$k$, and pre-averaging.
+
+\subsection{Jumps}
+If prices jump, $RV_t$ converges to $IV_t$ plus the sum of squared jumps. Bipower variation
+\begin{equation}
+BV_t=\mu_1^{-2}\sum_{j=2}^M|r_{t,j}||r_{t,j-1}|,\qquad\mu_1=\sqrt{2/\pi},
+\end{equation}
+is consistent for $IV_t$ in the presence of finite-activity jumps \citep{BNS2004}, so $J_t=\max(RV_t-BV_t,0)$
+estimates the jump contribution and a standardized difference provides a jump test \citep{BNS2006}.
+Jumps are much less persistent than the continuous component, which matters for forecasting
+\citep{ABD2007}.
+
+\subsection{Realized covariance}
+The realized covariance $RCov_t=\sum_j\bb r_{t,j}\bb r_{t,j}'$ converges to the integrated covariance.
+Non-synchronous trading biases realized correlations toward zero as the sampling frequency increases
+(the Epps effect). Remedies include refresh-time sampling, which samples whenever all assets have traded
+at least once, combined with the multivariate realized kernel \citep{BNHLS2011}, and the
+\citet{HayashiYoshida2005} estimator.
+
+\section{Forecasting with realized measures}
+
+\subsection{The HAR model}
+\citet{Corsi2009} proposes
+\begin{equation}
+RV_{t+1}=\beta_0+\beta_dRV_t+\beta_wRV_t^{(w)}+\beta_mRV_t^{(m)}+u_{t+1},
+\end{equation}
+where $RV^{(w)}_t$ and $RV^{(m)}_t$ are averages over the last 5 and 22 days. It is a restricted AR(22)
+that reproduces the slow decay of volatility autocorrelations with four parameters, estimated by OLS
+with HAC standard errors. Variants use logs, separate continuous and jump components (HAR-CJ), or let
+the daily coefficient depend on the measurement error of $RV_t$ through realized quarticity
+\citep[HARQ]{BPQ2016}. For covariance matrices HAR can be applied element-wise to $\vech(RCov_t)$, to its
+Cholesky factors \citep{ChiriacVoev2011}, or separately to variances and correlations; forecasts must be
+projected onto the positive definite cone when necessary.
+
+\subsection{Realized GARCH}
+\citet{HHS2012} add a measurement equation to GARCH:
+\begin{equation}
+r_t=\sqrt{h_t}z_t,\quad\log h_t=\omega+\beta\log h_{t-1}+\gamma\log x_{t-1},\quad
+\log x_t=\xi+\varphi\log h_t+\tau(z_t)+u_t,
+\end{equation}
+where $x_t$ is a realized measure and $\tau(z)=\tau_1z+\tau_2(z^2-1)$ captures leverage. The model
+exploits the information in $x_t$ while delivering return distributions, and is estimated by ML. Related
+specifications are GARCH-X and the HEAVY models.
+
+\section{Forecast evaluation}
+The variance being forecast is latent and is replaced by a noisy proxy such as $RV$. \citet{Patton2011}
+shows that only certain loss functions rank forecasts consistently with an unbiased noisy proxy; among
+them, the MSE and the QLIKE loss $\hat\sigma^2/h-\log(\hat\sigma^2/h)-1$, which penalizes under-prediction
+more heavily and is less sensitive to extreme observations. For matrices the Frobenius norm and the
+multivariate QLIKE $\log|\bb H_t|+\tr(\bb H_t^{-1}\bb\Sigma_t)$ are robust. Loss differentials are compared
+with Diebold--Mariano tests, and sets of models with the model confidence set \citep{HLN2011}. Economic
+evaluation uses the out-of-sample variance of minimum-variance portfolios or the utility gains of a
+mean--variance investor \citep{FKO2003}.
+
+\section*{Exercises}
+\begin{exercise}
+Show that the BEKK covariance is positive definite if $\bb C\bb C'$ is positive definite and $\bb H_0$ is positive definite.
+\end{exercise}
+\begin{exercise}
+With iid noise of variance $\sigma_u^2$, derive $\E(RV_t)$ and the MSE-optimal sampling frequency (Bandi and Russell's rule).
+\end{exercise}
+\begin{exercise}
+Write the HAR model as a restricted AR(22) and give the implied AR coefficients.
+\end{exercise}
+
+\begin{thebibliography}{99}\small
+\bibitem[Aielli(2013)]{Aielli2013} Aielli, G.~P. (2013). Dynamic conditional correlation: On properties and estimation. \textit{Journal of Business \& Economic Statistics}, 31, 282--299.
+\bibitem[Andersen et~al.(2001)]{ABDL2001} Andersen, T.~G., Bollerslev, T., Diebold, F.~X. and Labys, P. (2001). The distribution of realized exchange rate volatility. \textit{Journal of the American Statistical Association}, 96, 42--55.
+\bibitem[Andersen et~al.(2003)]{ABDL2003} Andersen, T.~G., Bollerslev, T., Diebold, F.~X. and Labys, P. (2003). Modeling and forecasting realized volatility. \textit{Econometrica}, 71, 579--625.
+\bibitem[Andersen et~al.(2007)]{ABD2007} Andersen, T.~G., Bollerslev, T. and Diebold, F.~X. (2007). Roughing it up: Including jump components in the measurement, modeling, and forecasting of return volatility. \textit{Review of Economics and Statistics}, 89, 701--720.
+\bibitem[Barndorff-Nielsen et~al.(2008)]{BNHLS2008} Barndorff-Nielsen, O.~E., Hansen, P.~R., Lunde, A. and Shephard, N. (2008). Designing realized kernels to measure the ex post variation of equity prices in the presence of noise. \textit{Econometrica}, 76, 1481--1536.
+\bibitem[Barndorff-Nielsen et~al.(2011)]{BNHLS2011} Barndorff-Nielsen, O.~E., Hansen, P.~R., Lunde, A. and Shephard, N. (2011). Multivariate realised kernels. \textit{Journal of Econometrics}, 162, 149--169.
+\bibitem[Barndorff-Nielsen and Shephard(2002)]{BNS2002} Barndorff-Nielsen, O.~E. and Shephard, N. (2002). Econometric analysis of realized volatility and its use in estimating stochastic volatility models. \textit{Journal of the Royal Statistical Society B}, 64, 253--280.
+\bibitem[Barndorff-Nielsen and Shephard(2004)]{BNS2004} Barndorff-Nielsen, O.~E. and Shephard, N. (2004). Power and bipower variation with stochastic volatility and jumps. \textit{Journal of Financial Econometrics}, 2, 1--37.
+\bibitem[Barndorff-Nielsen and Shephard(2006)]{BNS2006} Barndorff-Nielsen, O.~E. and Shephard, N. (2006). Econometrics of testing for jumps in financial economics using bipower variation. \textit{Journal of Financial Econometrics}, 4, 1--30.
+\bibitem[Bollerslev(1990)]{Bollerslev1990} Bollerslev, T. (1990). Modelling the coherence in short-run nominal exchange rates: A multivariate generalized ARCH model. \textit{Review of Economics and Statistics}, 72, 498--505.
+\bibitem[Bollerslev et~al.(1988)]{BEW1988} Bollerslev, T., Engle, R.~F. and Wooldridge, J.~M. (1988). A capital asset pricing model with time-varying covariances. \textit{Journal of Political Economy}, 96, 116--131.
+\bibitem[Bollerslev et~al.(2016)]{BPQ2016} Bollerslev, T., Patton, A.~J. and Quaedvlieg, R. (2016). Exploiting the errors: A simple approach for improved volatility forecasting. \textit{Journal of Econometrics}, 192, 1--18.
+\bibitem[Brownlees and Engle(2017)]{BrownleesEngle2017} Brownlees, C. and Engle, R.~F. (2017). SRISK: A conditional capital shortfall measure of systemic risk. \textit{Review of Financial Studies}, 30, 48--79.
+\bibitem[Cappiello et~al.(2006)]{CES2006} Cappiello, L., Engle, R.~F. and Sheppard, K. (2006). Asymmetric dynamics in the correlations of global equity and bond returns. \textit{Journal of Financial Econometrics}, 4, 537--572.
+\bibitem[Chiriac and Voev(2011)]{ChiriacVoev2011} Chiriac, R. and Voev, V. (2011). Modelling and forecasting multivariate realized volatility. \textit{Journal of Applied Econometrics}, 26, 922--947.
+\bibitem[Corsi(2009)]{Corsi2009} Corsi, F. (2009). A simple approximate long-memory model of realized volatility. \textit{Journal of Financial Econometrics}, 7, 174--196.
+\bibitem[Engle(2002)]{Engle2002} Engle, R.~F. (2002). Dynamic conditional correlation. \textit{Journal of Business \& Economic Statistics}, 20, 339--350.
+\bibitem[Engle and Kelly(2012)]{EngleKelly2012} Engle, R.~F. and Kelly, B. (2012). Dynamic equicorrelation. \textit{Journal of Business \& Economic Statistics}, 30, 212--228.
+\bibitem[Engle and Kroner(1995)]{EngleKroner1995} Engle, R.~F. and Kroner, K.~F. (1995). Multivariate simultaneous generalized ARCH. \textit{Econometric Theory}, 11, 122--150.
+\bibitem[Engle and Sheppard(2001)]{EngleSheppard2001} Engle, R.~F. and Sheppard, K. (2001). Theoretical and empirical properties of dynamic conditional correlation multivariate GARCH. NBER Working Paper 8554.
+\bibitem[Fleming et~al.(2003)]{FKO2003} Fleming, J., Kirby, C. and Ostdiek, B. (2003). The economic value of volatility timing using ``realized'' volatility. \textit{Journal of Financial Economics}, 67, 473--509.
+\bibitem[Hansen et~al.(2011)]{HLN2011} Hansen, P.~R., Lunde, A. and Nason, J.~M. (2011). The model confidence set. \textit{Econometrica}, 79, 453--497.
+\bibitem[Hansen et~al.(2012)]{HHS2012} Hansen, P.~R., Huang, Z. and Shek, H.~H. (2012). Realized GARCH: A joint model for returns and realized measures of volatility. \textit{Journal of Applied Econometrics}, 27, 877--906.
+\bibitem[Hayashi and Yoshida(2005)]{HayashiYoshida2005} Hayashi, T. and Yoshida, N. (2005). On covariance estimation of non-synchronously observed diffusion processes. \textit{Bernoulli}, 11, 359--379.
+\bibitem[Hurn et~al.(2020)]{Hurn2020} Hurn, S., Martin, V., Phillips, P.~C.~B. and Yu, J. (2020). \textit{Financial Econometric Modeling}. Oxford University Press.
+\bibitem[Morettin and Valls Pereira(2022)]{MorettinValls2022} Morettin, P.~A. and Valls Pereira, P.~L. (2022). \textit{Econometria Financeira}, 4th ed. São Paulo.
+\bibitem[Pakel et~al.(2021)]{PSSE2021} Pakel, C., Shephard, N., Sheppard, K. and Engle, R.~F. (2021). Fitting vast dimensional time-varying covariance models. \textit{Journal of Business \& Economic Statistics}, 39, 652--668.
+\bibitem[Patton(2011)]{Patton2011} Patton, A.~J. (2011). Volatility forecast comparison using imperfect volatility proxies. \textit{Journal of Econometrics}, 160, 246--256.
+\bibitem[Zhang et~al.(2005)]{ZMA2005} Zhang, L., Mykland, P.~A. and A\"it-Sahalia, Y. (2005). A tale of two time scales. \textit{Journal of the American Statistical Association}, 100, 1394--1411.
+\end{thebibliography}
+\end{document}

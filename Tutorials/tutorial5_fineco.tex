@@ -1,0 +1,95 @@
+\documentclass[11pt]{article}
+\input{notes_preamble}
+\begin{document}
+\coursetitle{Tutorial 5}{Forecasting the Covariance Matrix of Brazilian Blue Chips}{Realized measures, HAR and DCC}
+
+\begin{keybox}[Learning goals]
+\begin{enumerate}
+\item Build realized variances, bipower variations and realized covariances from 5-minute data.
+\item Estimate HAR models for variances and covariances.
+\item Estimate a DCC-GARCH by two-step QML.
+\item Compare forecasts statistically (QLIKE, Diebold--Mariano) and economically (GMV portfolios).
+\end{enumerate}
+\end{keybox}
+
+\section*{Data and code}
+Four liquid B3 stocks: PETR4, VALE3, ITUB4, BBDC4.
+\begin{itemize}
+\item \textbf{Intraday}: last trade price in each 5-minute interval, 10:00--17:00, saved as
+\texttt{intraday\_5min.csv} in \texttt{Code/data/} (columns: date-time and one per ticker). B3 publishes trade-level files
+in its market-data area; a vendor export (e.g.\ Bloomberg, Refinitiv, Profit) also works.
+\item \textbf{Daily}: closing prices are derived from the same file (or downloaded from Yahoo Finance).
+\end{itemize}
+Script: \texttt{Code/tutorial5.py}. With \texttt{--simulate} it generates intraday prices with stochastic
+volatility, correlation, occasional jumps and microstructure noise.
+
+\medskip\noindent\textbf{R version.} \texttt{Code/R/tutorial5.R} reproduces every step with the same options (\texttt{Rscript tutorial5.R} or \texttt{Rscript tutorial5.R --simulate}); the code listings below are in Python.
+
+\section{Part A --- Realized measures}
+\begin{lstlisting}
+r5   = np.log(px).groupby(px.index.date).diff().dropna()   # intraday only
+day  = r5.index.normalize()
+RV   = (r5**2).groupby(day).sum()
+BV   = (r5.abs() * r5.abs().groupby(day).shift(1)).groupby(day).sum() / (2/np.pi)
+JUMP = np.maximum(RV - BV, 0)
+RCov = {d: g.values.T @ g.values for d, g in r5.groupby(day)}
+\end{lstlisting}
+
+\begin{taskbox}[Task A1]
+\begin{enumerate}[label=(\alph*)]
+\item Draw the volatility signature plot (average $RV$ for sampling intervals of 1, 5, 10, 15, 30 and 60 minutes
+if 1-minute data are available). Which interval would you choose?
+\item Plot $\log RV_t$ and its ACF. Is there evidence of long memory? Compare with the ACF of $|r_t|$ (Lecture~1).
+\item What fraction of total variation is due to jumps? On which days are the largest jumps? Relate them to news.
+\item Compute realized correlations at 5, 15 and 30 minutes. Do you observe the Epps effect?
+\item Overnight returns are excluded from $RV$. Compute the share of daily variance that occurs overnight and
+discuss how to combine $RV$ with overnight returns.
+\end{enumerate}
+\end{taskbox}
+
+\section{Part B --- HAR}
+\begin{taskbox}[Task B1]
+\begin{enumerate}[label=(\alph*)]
+\item Estimate HAR, log-HAR and AR(1) for each $RV$ with HAC standard errors. Which component (daily, weekly,
+monthly) matters most?
+\item Add $J_t$ as a separate regressor (HAR-J). Are jumps persistent?
+\item Estimate element-wise HAR for $\vech(RCov_t)$ and check whether the one-step forecasts are positive
+definite. How often do you need the eigenvalue projection?
+\end{enumerate}
+\end{taskbox}
+
+\section{Part C --- DCC}
+\begin{lstlisting}
+Q = (1 - a - b) * Qbar + a * np.outer(e, e) + b * Q
+d = 1 / np.sqrt(np.diag(Q)); R = Q * np.outer(d, d)
+ll += logdet(R) + e @ solve(R, e) - e @ e          # correlation part
+\end{lstlisting}
+\begin{taskbox}[Task C1]
+\begin{enumerate}[label=(\alph*)]
+\item Estimate GARCH(1,1) for each stock and DCC(1,1) for the standardized residuals. Report $\hat a$, $\hat b$.
+\item Plot the conditional correlation between PETR4 and VALE3 and between ITUB4 and BBDC4. When do
+correlations peak?
+\item Compute the time-varying beta of each stock with respect to an equally weighted portfolio of the four.
+\end{enumerate}
+\end{taskbox}
+
+\section{Part D --- Out-of-sample comparison}
+Re-estimate the models every 50 days and forecast $\bb\Sigma_{t+1}$ one day ahead.
+\begin{taskbox}[Task D1]
+\begin{enumerate}[label=(\alph*)]
+\item Compare HAR and DCC with the matrix QLIKE loss $\log|\bb H_t|+\tr(\bb H_t^{-1}RCov_{t+1})$ and the Frobenius
+loss. Test equal accuracy with Diebold--Mariano (HAC).
+\item Form GMV portfolios with each forecast and with $1/N$. Compare the annualized out-of-sample volatility.
+\item Why is the comparison somewhat unfair to DCC (hint: the proxy is $RCov$, which excludes the overnight
+period, while DCC is estimated on close-to-close returns)? Propose a fix.
+\end{enumerate}
+\end{taskbox}
+
+\section*{What to look for}
+\begin{itemize}
+\item The signature plot rises at the highest frequencies (noise); 5 minutes is a reasonable compromise for B3 blue chips.
+\item HAR coefficients: large weekly and daily components, high $R^2$; jumps are short-lived.
+\item HAR forecasts based on realized measures usually beat DCC on QLIKE at the 1-day horizon; differences in GMV
+volatility are smaller but economically relevant.
+\end{itemize}
+\end{document}

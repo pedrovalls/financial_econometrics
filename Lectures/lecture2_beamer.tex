@@ -1,0 +1,262 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\input{preamble}
+\title{Lecture 2 --- Event Studies}
+\subtitle{Measuring the market reaction to new information}
+
+\begin{document}
+\maketitle
+
+\begin{frame}{Roadmap}
+\tableofcontents
+\end{frame}
+
+% ==================================================================
+\section{Design}
+% ==================================================================
+\begin{frame}{What is an event study?}
+\begin{itemize}
+  \item Measures the effect of an \alert{economic event} on the value of a firm (or asset) using
+        security prices: earnings announcements, M\&A, splits, dividend changes, CEO turnover,
+        regulatory changes, monetary-policy decisions.
+  \item Rationale: under \alert{semi-strong efficiency}, prices incorporate new public information
+        quickly, so the effect is visible in returns over a short window.
+  \item Dual use: (i) test of market efficiency (speed and completeness of adjustment);
+        (ii) \emph{measurement} of the value effect, taking efficiency as given.
+  \item Pioneers: Ball \& Brown (1968); Fama, Fisher, Jensen \& Roll (1969).
+\end{itemize}
+\src{Linton (2019), \textit{Financial Econometrics: Models and Methods}, Ch.~6; Campbell, Lo \& MacKinlay (1997), Ch.~4; MacKinlay (1997).}
+\end{frame}
+
+\begin{frame}[shrink=9]{Timeline}
+\begin{center}
+\begin{tikzpicture}[scale=1]
+\draw[thick,-{Stealth}] (0,0) -- (13,0) node[right]{$\tau$};
+\foreach \x/\l in {0.5/$T_0$,5/$T_1$,8/$0$,11/$T_2$,12.5/$T_3$}{
+  \draw (\x,0.15)--(\x,-0.15) node[below]{\l};}
+\draw[decorate,decoration={brace,amplitude=6pt}] (0.5,0.3)--(5,0.3)
+   node[midway,above=6pt]{\small estimation window ($L_1$)};
+\draw[decorate,decoration={brace,amplitude=6pt},fgvorange] (5,0.3)--(11,0.3)
+   node[midway,above=6pt]{\small event window ($L_2$)};
+\draw[decorate,decoration={brace,amplitude=6pt}] (11,0.3)--(12.5,0.3)
+   node[midway,above=6pt]{\small post-event};
+\node[fgvorange] at (8,-0.9) {\small event day};
+\end{tikzpicture}
+\end{center}
+\begin{itemize}
+  \item Event day $\tau=0$: precise date of the announcement (if after close $\Rightarrow$ next trading day).
+  \item Estimation window: typically $[-250,-30]$ trading days --- \alert{does not overlap} the event window.
+  \item Event window: short ($[0,1]$, $[-1,1]$) to capture the reaction; longer ($[-10,10]$) to check
+        leakage and drift. Justify it economically.
+  \item Sample: inclusion criteria, multiple events per firm, overlapping windows, confounding news.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Data issues}
+\begin{itemize}
+  \item Prices adjusted for dividends and splits; daily returns (Brown \& Warner, 1985).
+  \item \textbf{Thin and non-synchronous trading} (common on B3 outside the large caps): betas biased toward zero
+        $\Rightarrow$ Scholes--Williams (1977) or Dimson (1979) betas; trade-to-trade returns.
+  \item Holidays and calendar alignment across markets (B3 vs.\ NYSE).
+  \item Event-date uncertainty: use a two-day window $[0,1]$ or $[-1,0]$.
+  \item Outliers: winsorize with parsimony; report robustness.
+\end{itemize}
+\end{frame}
+
+% ==================================================================
+\section{Normal and abnormal returns}
+% ==================================================================
+\begin{frame}{Models of normal returns}
+Abnormal return: \quad $AR_{i\tau}=R_{i\tau}-\E(R_{i\tau}\mid\Omega_{\tau})$.
+\begin{enumerate}
+  \item \textbf{Constant mean}: $\hat R_{i\tau}=\bar R_i$ --- surprisingly robust (Brown \& Warner, 1980).
+  \item \textbf{Market-adjusted}: $\hat R_{i\tau}=R_{m\tau}$ (no estimation needed; IPOs).
+  \item \textbf{Market model}: $R_{i\tau}=\alpha_i+\beta_iR_{m\tau}+\varepsilon_{i\tau}$, OLS on the estimation window.
+  \item \textbf{Multifactor}: $R_{i\tau}=\alpha_i+\bb\beta_i'\bb f_\tau+\varepsilon_{i\tau}$ (FF3, Carhart, NEFIN factors).
+  \item \textbf{Economic models} (CAPM, APT) impose restrictions --- little gain in practice.
+\end{enumerate}
+\begin{itemize}
+  \item Gains from richer models come from the reduction in $\Var(AR)$, i.e.\ the $R^2$ of the
+        normal-return model (MacKinlay, 1997).
+  \item Linton: heteroskedastic normal-return models (GARCH errors) and \alert{panel/matched controls}.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Abnormal returns and their aggregation}
+With $\hat\alpha_i,\hat\beta_i$ from the estimation window ($L_1$ days):
+\[\widehat{AR}_{i\tau}=R_{i\tau}-\hat\alpha_i-\hat\beta_iR_{m\tau},\qquad
+\Var(\widehat{AR}_{i\tau})=\sigma^2_{\varepsilon_i}\Big[1+\frac1{L_1}+\frac{(R_{m\tau}-\hat\mu_m)^2}{\sum_t(R_{mt}-\hat\mu_m)^2}\Big].\]
+Aggregation over time and across $N$ events:
+\[CAR_i(\tau_1,\tau_2)=\sum_{\tau=\tau_1}^{\tau_2}\widehat{AR}_{i\tau},\qquad
+AAR_\tau=\frac1N\sum_{i=1}^N\widehat{AR}_{i\tau},\qquad
+CAAR(\tau_1,\tau_2)=\sum_{\tau=\tau_1}^{\tau_2}AAR_\tau.\]
+\begin{itemize}
+  \item Under $H_0$ (no effect), with $L_1$ large: $CAR_i\sim N(0,\sigma^2_i(\tau_1,\tau_2))$,
+        $\sigma^2_i(\tau_1,\tau_2)=L_2\sigma^2_{\varepsilon_i}$, $L_2=\tau_2-\tau_1+1$.
+\end{itemize}
+\end{frame}
+
+\begin{frame}[shrink=10]{A worked example}
+Earnings announcement; estimation window 120 days: $\hat\alpha=0.0005$, $\hat\beta=1.2$,
+$\hat\sigma_\varepsilon=0.004$.
+\begin{center}\small
+\begin{tabular}{rrrr}
+\toprule
+$\tau$ & $R_{i\tau}$ & $\hat R_{i\tau}$ & $\widehat{AR}_{i\tau}$\\
+\midrule
+$-2$ & 0.0040 & 0.0030 & 0.0010\\
+$-1$ & $-0.0020$ & 0.0010 & $-0.0030$\\
+$0$ & 0.0120 & 0.0040 & 0.0080\\
+$+1$ & 0.0060 & 0.0035 & 0.0025\\
+$+2$ & $-0.0010$ & 0.0020 & $-0.0030$\\
+\bottomrule
+\end{tabular}
+\end{center}
+$CAR(-2,2)=0.0055$, \quad $SD(CAR)=\hat\sigma_\varepsilon\sqrt{L_2}=0.004\sqrt5=0.0089$
+\quad$\Rightarrow\quad t=0.0055/0.0089=0.61$.\\[3pt]
+\alert{Not significant} for a single firm --- but $AR_0$ alone gives $t=0.008/0.004=2.0$.
+The window choice matters; power comes from aggregating many events.
+\end{frame}
+
+\begin{frame}[shrink=7]{Event study as a regression with dummies}
+Estimate normal returns and abnormal returns jointly:
+\[R_t=\beta_0+\beta_1R_{mt}+\sum_{k=-K_1}^{K_2}\delta_k\,\mathbb 1\{t=k\}+u_t.\]
+\begin{itemize}
+  \item $\hat\delta_k=\widehat{AR}_k$; the regression delivers standard errors directly (robust/HAC options).
+  \item Joint test $H_0:\delta_{-K_1}=\dots=\delta_{K_2}=0$ (Wald, $\chi^2_{K_1+K_2+1}$); test of the sum
+        $\sum_k\delta_k=0$ for the CAR.
+  \item Example (Hurn et al., 2020): Exxon CEO Lee Raymond's retirement package (Dec 2005), monthly data:
+        total abnormal return $-0.128$; joint $\chi^2_5=16.4$, $p=0.006$; the October dummy shows
+        anticipation.
+  \item Natural for \alert{market-wide} events (monetary policy): one series, many event dates.
+\end{itemize}
+\src{Hurn, Martin, Phillips \& Yu (2020), Ch.~3.}
+\end{frame}
+
+% ==================================================================
+\section{Inference}
+% ==================================================================
+\begin{frame}[shrink=7]{Parametric tests}
+\textbf{Cross-sectional (``crude'') $t$}: $\;t=\dfrac{CAAR}{s_{CAR}/\sqrt N}$, $s_{CAR}$ = cross-sectional SD of $CAR_i$.
+Robust to event-induced variance; ignores cross-correlation.\\[4pt]
+\textbf{Patell (1976)}: standardize each AR by its own prediction SD:
+\[SAR_{i\tau}=\frac{\widehat{AR}_{i\tau}}{\hat\sigma_{\varepsilon_i}\sqrt{c_{i\tau}}},\qquad
+Z_{P}=\frac{\sum_iSCAR_i}{\sqrt{\sum_i(L_{1i}-2)/(L_{1i}-4)}}\dto N(0,1).\]
+Efficient weighting (low-volatility firms count more), but \alert{over-rejects} when the event raises volatility.\\[4pt]
+\textbf{BMP (Boehmer, Musumeci \& Poulsen, 1991)}: cross-sectional $t$ on standardized CARs:
+\[t_{BMP}=\frac{\overline{SCAR}}{s_{SCAR}/\sqrt N}.\]
+Robust to event-induced variance; standard in modern work.
+\end{frame}
+
+\begin{frame}{Cross-sectional correlation and clustering}
+\begin{itemize}
+  \item If events share the calendar date (regulation, COPOM, index inclusion), ARs are correlated:
+        $\Var(\overline{AR})=\frac{\sigma^2}{N}[1+(N-1)\bar r]$ --- huge with $N$ large.
+  \item \textbf{Kolari \& Pynn\"onen (2010)}: adjust BMP with the average residual correlation $\bar r$:
+        \[t_{KP}=t_{BMP}\sqrt{\frac{1-\bar r}{1+(N-1)\bar r}}.\]
+  \item Alternatives: portfolio approach (Jaffe, 1974) --- form an equally weighted portfolio of event firms
+        and use its time-series SD; SUR/dummy regressions; clustering by date or firm.
+  \item Many windows and subsamples: control the false discovery rate (Benjamini \& Hochberg, 1995).
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Non-parametric tests}
+Daily ARs are fat-tailed and skewed $\Rightarrow$ $t$-tests can be misleading in small samples.
+\begin{itemize}
+  \item \textbf{Sign test}: share of positive CARs vs.\ $p=0.5$;
+        \textbf{generalized sign} (Cowan, 1992): $p$ estimated from the estimation window,
+        \[Z_{GS}=\frac{w-N\hat p}{\sqrt{N\hat p(1-\hat p)}}.\]
+  \item \textbf{Corrado (1989) rank test}: rank $AR_{i\tau}$ within the combined estimation+event window,
+        $U_{i\tau}=K_{i\tau}/(n_i+1)-\tfrac12$,
+        \[Z_{C}=\frac{\sum_{\tau=\tau_1}^{\tau_2}\bar U_\tau}{\sqrt{L_2}\,S(\bar U)},\qquad
+        S(\bar U)=\sqrt{\tfrac1n\textstyle\sum_\tau\bar U_\tau^2}.\]
+  \item Wilcoxon signed-rank on CARs (Linton, Ch.~6). Rank and sign tests are well specified and often more
+        powerful with daily data (Corrado \& Zivney, 1992).
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Power and specification}
+\begin{itemize}
+  \item Brown \& Warner (1985) simulation design: draw random firms/dates, add artificial AR, record rejection rates.
+  \item Back-of-the-envelope: with $\sigma_\varepsilon=2\%$ per day and $N=50$, $SD(AAR_0)=0.28\%$;
+        power (5\%, two-sided) $\approx\Phi(\delta/0.28\%-1.96)$: $\approx0.94$ for $\delta=1\%$, $\approx0.42$ for $\delta=0.5\%$.
+  \item Power falls quickly with the window length: $\sigma(CAR)$ grows with $\sqrt{L_2}$.
+  \item Heteroskedastic normal-return models (GARCH) and matching on size/B--M/industry improve precision
+        (Linton, Ch.~6).
+  \item Robustness: placebo dates, block bootstrap, alternative windows and normal-return models.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Explaining abnormal returns}
+Second stage: cross-sectional regression of event effects on firm characteristics
+\[CAR_i=\gamma_0+\bb\gamma'\bb x_i+\eta_i.\]
+\begin{itemize}
+  \item Heteroskedasticity: use White SEs or WLS with $1/\hat\sigma_i^2$.
+  \item Application (Linton): \alert{stock splits} --- positive short-run reaction, larger for small firms,
+        neutral in the long run; signalling and liquidity/visibility explanations.
+  \item Selection: firms choose when to announce $\Rightarrow$ endogeneity; consider Heckman-type corrections
+        (Prabhala, 1997).
+\end{itemize}
+\end{frame}
+
+% ==================================================================
+\section{Long-horizon event studies}
+% ==================================================================
+\begin{frame}[shrink=10]{BHAR vs.\ calendar-time portfolios}
+\textbf{Buy-and-hold abnormal return} (Barber \& Lyon, 1997):
+\[BHAR_i(T)=\prod_{t=1}^T(1+R_{it})-\prod_{t=1}^T(1+R_{bench,t}).\]
+\begin{itemize}
+  \item Captures investor experience, but distribution is \alert{highly skewed}; new-listing and
+        rebalancing biases. Skewness-adjusted $t$ and bootstrap (Lyon, Barber \& Tsai, 1999):
+        $t_{sa}=\sqrt N\big(S+\tfrac13\hat\gamma S^2+\tfrac1{6N}\hat\gamma\big)$, $S=\overline{BHAR}/s$.
+\end{itemize}
+\textbf{Calendar-time portfolios} (Fama, 1998; Mitchell \& Stafford, 2000):
+\begin{itemize}
+  \item Each month, portfolio of firms with an event in the past $T$ months; regress its excess return on factors;
+        test $\alpha=0$ (Newey--West).
+  \item Accounts for cross-correlation automatically; bad-model problem remains (joint hypothesis).
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Policy events: event-study designs in panels}
+Event-study (dynamic) DiD for staggered adoption:
+\[y_{it}=\alpha_i+\lambda_t+\sum_{k\neq-1}\delta_k\,\mathbb 1\{t-E_i=k\}+u_{it}.\]
+\begin{itemize}
+  \item Naive two-way fixed effects (TWFE) is biased with heterogeneous effects across cohorts.
+  \item Robust estimators: Sun \& Abraham (2021); Callaway \& Sant'Anna (2021);
+        Borusyak, Jaravel \& Spiess (2024, imputation).
+  \item Report pre-trends (leads) with confidence intervals.
+\end{itemize}
+\end{frame}
+
+% ==================================================================
+\section{Summary}
+% ==================================================================
+\begin{frame}{Reporting checklist}
+\begin{enumerate}
+  \item Event definition, universe and sample criteria.
+  \item Estimation and event windows, with economic rationale.
+  \item Normal-return model and diagnostics (heteroskedasticity, non-synchronous trading).
+  \item AAR/CAAR/CAR with confidence intervals and $p$-values.
+  \item Tests used (cross-sectional $t$, Patell, BMP, Corrado, sign) and cross-sectional corrections.
+  \item Robustness (placebos, bootstrap, sensitivity) and long-run analysis if relevant.
+  \item Policy designs: DiD set-up, pre-trends and modern estimators.
+\end{enumerate}
+\textbf{Tutorial 2}: stock splits on B3, COPOM decisions, BHAR.
+\end{frame}
+
+\begin{frame}[shrink=10]{Readings}
+\footnotesize
+\begin{itemize}
+  \item Linton, O. (2019). \textit{Financial Econometrics: Models and Methods}, Ch.~6 (Event study analysis). Cambridge University Press.
+  \item Campbell, Lo \& MacKinlay (1997), Ch.~4; MacKinlay, A.~C. (1997). Event studies in economics and finance. \textit{JEL} 35, 13--39.
+  \item Hurn, Martin, Phillips \& Yu (2020), Ch.~3 (event analysis with dummies).
+  \item Brown, S. \& Warner, J. (1985). Using daily stock returns: The case of event studies. \textit{JFE} 14, 3--31.
+  \item Patell, J. (1976). \textit{J.\ Accounting Research} 14, 246--276; Boehmer, Musumeci \& Poulsen (1991). \textit{JFE} 30, 253--272.
+  \item Corrado, C. (1989). A nonparametric test for abnormal security-price performance. \textit{JFE} 23, 385--395.
+  \item Kolari, J. \& Pynn\"onen, S. (2010). Event study testing with cross-sectional correlation of abnormal returns. \textit{RFS} 23, 3996--4025.
+  \item Barber, B. \& Lyon, J. (1997). \textit{JFE} 43, 341--372; Lyon, Barber \& Tsai (1999). \textit{JF} 54, 165--201.
+  \item Kothari, S.~P. \& Warner, J. (2007). Econometrics of event studies. \textit{Handbook of Corporate Finance}.
+  \item Sun \& Abraham (2021); Callaway \& Sant'Anna (2021), \textit{J.\ Econometrics} 225.
+\end{itemize}
+\end{frame}
+\end{document}

@@ -1,0 +1,128 @@
+\documentclass[11pt]{article}
+\input{notes_preamble}
+\begin{document}
+\coursetitle{Tutorial 2}{Market Reaction to Firm Events and COPOM Decisions}{Event studies on B3 data}
+
+\begin{keybox}[Learning goals]
+\begin{enumerate}
+\item Implement a daily event study end-to-end: windows, market model, AR/CAR/CAAR.
+\item Compare parametric (cross-sectional $t$, Patell, BMP, Kolari--Pynn\"onen) and non-parametric
+(Corrado rank, generalized sign) tests.
+\item Use the dummy-variable formulation for a market-wide event (COPOM).
+\item Measure long-run performance with BHARs and understand their skewness.
+\end{enumerate}
+\end{keybox}
+
+\section*{Data and code}
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+Series & Source \\
+\midrule
+Daily prices of 30 liquid B3 stocks and IBOVESPA & Yahoo Finance (\texttt{*.SA}, \texttt{\^{}BVSP}) \\
+Stock splits and stock dividends (\textit{bonificações}) & \texttt{yfinance.Ticker(t).splits} \\
+Selic target rate (daily) & BCB SGS series 432 \\
+S\&P 500 (control for global news) & Yahoo Finance \texttt{\^{}GSPC} \\
+\bottomrule
+\end{tabularx}
+
+\medskip
+Script: \texttt{Code/tutorial2.py} (\texttt{--simulate} runs the pipeline with synthetic data in which a
+$+1\%$ abnormal return on day 0 and $+0.4\%$ on day 1 is planted, so you can check that the tests detect it).
+
+\medskip\noindent\textbf{R version.} \texttt{Code/R/tutorial2.R} reproduces every step with the same options (\texttt{Rscript tutorial2.R} or \texttt{Rscript tutorial2.R --simulate}); the code listings below are in Python.
+
+\section{Part A --- Stock splits on B3}
+
+\paragraph{Design.} Event day $\tau=0$ is the first trading day on or after the split date reported by
+Yahoo. Estimation window $[-250,-30]$; event window $[-10,10]$. Normal returns from the market model
+with the IBOVESPA.
+
+\begin{lstlisting}
+def event_ar(r, m, t0, est=(-250, -30), evw=(-10, 10)):
+    y, x = r.iloc[t0+est[0]:t0+est[1]+1], m.iloc[t0+est[0]:t0+est[1]+1]
+    fit = sm.OLS(y, sm.add_constant(x)).fit()
+    s2  = fit.ssr / (len(y) - 2)
+    xe  = m.iloc[t0+evw[0]:t0+evw[1]+1].values
+    ar  = r.iloc[t0+evw[0]:t0+evw[1]+1].values - fit.params[0] - fit.params[1]*xe
+    c   = 1 + 1/len(y) + (xe - x.mean())**2 / np.sum((x - x.mean())**2)  # Patell factor
+    return ar, np.sqrt(s2), c
+\end{lstlisting}
+
+\begin{taskbox}[Task A1 --- Abnormal returns]
+\begin{enumerate}[label=(\alph*)]
+\item How many split events do you obtain for 2006--today? Check a few of them against B3 corporate
+action notices: is the Yahoo date the \emph{announcement} date or the \emph{ex} date? Why does this
+matter for the interpretation?
+\item Plot the CAAR over $[-10,10]$ and report AAR and the share of positive ARs on each day.
+\item Re-estimate with the constant-mean and market-adjusted models. Do the conclusions change?
+\end{enumerate}
+\end{taskbox}
+
+\begin{taskbox}[Task A2 --- Tests]
+For windows $[0,0]$, $[0,1]$, $[-1,1]$, $[-5,5]$ and $[-10,-2]$ report the cross-sectional $t$,
+Patell $Z$, BMP $t$, Kolari--Pynn\"onen adjusted BMP, Corrado rank and generalized sign statistics
+(function \texttt{event\_tests}).
+\begin{enumerate}[label=(\alph*)]
+\item Do the tests agree? When would you expect Patell to reject while BMP does not?
+\item Compare the variance of ARs in the event window with that in the estimation window. Is there
+event-induced variance?
+\item Is there evidence of leakage in $[-10,-2]$?
+\item \emph{Placebo.} Draw 200 random (firm, date) pairs and rerun the tests. What rejection
+frequencies do you get at 5\%?
+\end{enumerate}
+\end{taskbox}
+
+\begin{taskbox}[Task A3 --- Cross-section]
+Regress $CAR_i(0,1)$ on log market capitalization (or log price) and the split factor. Do smaller firms
+react more, as discussed by \citet{Linton2019}? Use White standard errors.
+\end{taskbox}
+
+\section{Part B --- COPOM decisions}
+
+COPOM decisions are announced after the close; the market reacts on the next trading day, which is
+also the first day the new Selic target is in force (series 432). We estimate
+\[
+r_{t}=\beta_0+\beta_1r^{US}_{t-1}+\sum_{k\in\{-1,0,1\}}\big(\delta^{\uparrow}_kD^{\uparrow}_{t-k}+\delta^{\downarrow}_kD^{\downarrow}_{t-k}\big)+u_t,
+\]
+where $D^{\uparrow}_t$ ($D^{\downarrow}_t$) marks a hike (cut) reaction day and $r^{US}_{t-1}$ is the
+previous S\&P 500 return, which controls for global news.
+
+\begin{taskbox}[Task B1]
+\begin{enumerate}[label=(\alph*)]
+\item Estimate the regression for the IBOVESPA with HC1 standard errors and test jointly the hike and the
+cut dummies.
+\item Repeat for a portfolio of the four large banks (ITUB4, BBDC4, BBAS3, SANB11) and for a portfolio of
+retailers (LREN3, MGLU3, \dots). Which sector is more sensitive to monetary policy, and why?
+\item Why does the direction of the change measure the \emph{news} poorly? Propose a surprise measure using
+the Focus survey or DI futures (\citealp{Kuttner2001} for the US).
+\item Why would a firm-by-firm event study of COPOM decisions require the Kolari--Pynn\"onen correction?
+\end{enumerate}
+\end{taskbox}
+
+\section{Part C --- Long-run performance}
+\begin{taskbox}[Task C1]
+\begin{enumerate}[label=(\alph*)]
+\item Compute 250-day BHARs relative to the IBOVESPA for each split event. Plot their histogram.
+\item Report the conventional and the skewness-adjusted $t$ \citep{LBT1999}. Bootstrap the
+skewness-adjusted statistic (resample events, 1{,}000 replications).
+\item Construct the calendar-time portfolio (firms with a split in the previous 12 months) and regress its
+excess return on the NEFIN factors. Compare with the BHAR conclusion.
+\end{enumerate}
+\end{taskbox}
+
+\section*{What to look for}
+\begin{itemize}
+\item Split announcements typically show a positive day-0/day-1 reaction; with ex-dates the effect is
+weaker and may be dominated by microstructure (price level, liquidity).
+\item Patell tends to be larger than BMP when event volatility increases. Rank and sign tests are a useful
+check given fat tails.
+\item COPOM reactions are hard to detect with direction dummies alone; surprises matter.
+\item BHARs are right-skewed; the conventional $t$ is unreliable.
+\end{itemize}
+
+\begin{thebibliography}{9}\small
+\bibitem[Kuttner(2001)]{Kuttner2001} Kuttner, K.~N. (2001). Monetary policy surprises and interest rates: Evidence from the Fed funds futures market. \textit{Journal of Monetary Economics}, 47, 523--544.
+\bibitem[Linton(2019)]{Linton2019} Linton, O. (2019). \textit{Financial Econometrics: Models and Methods}, Ch.~6. Cambridge University Press.
+\bibitem[Lyon et~al.(1999)]{LBT1999} Lyon, J.~D., Barber, B.~M. and Tsai, C.-L. (1999). Improved methods for tests of long-run abnormal stock returns. \textit{Journal of Finance}, 54, 165--201.
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,69 @@
+% ------------------------------------------------------------------
+% preamble.tex -- shared Beamer preamble
+% Financial Econometrics for Business Research -- FGV EAESP
+% ------------------------------------------------------------------
+\usetheme[progressbar=frametitle,numbering=fraction,block=fill]{metropolis}
+%\usepackage[T1]{fontenc} % OT1 keeps Type1 CM fonts
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,mathtools,bm}
+\usepackage{booktabs,multirow,array}
+\usepackage{tikz,pgfplots}
+\pgfplotsset{compat=1.16}
+\usetikzlibrary{arrows.meta,positioning,shapes,calc,decorations.pathreplacing}
+\usepackage{listings}
+\usepackage{xcolor}
+
+% ---- colours ------------------------------------------------------
+\definecolor{fgvnavy}{RGB}{0,45,98}
+\definecolor{fgvblue}{RGB}{0,94,184}
+\definecolor{fgvorange}{RGB}{230,120,0}
+\definecolor{fgvgrey}{RGB}{110,110,110}
+\definecolor{fgvlight}{RGB}{235,240,247}
+\setbeamercolor{frametitle}{bg=fgvnavy,fg=white}
+\setbeamercolor{progress bar}{fg=fgvorange,bg=fgvlight}
+\setbeamercolor{title separator}{fg=fgvorange}
+\setbeamercolor{normal text}{fg=black!85,bg=white}
+\setbeamercolor{alerted text}{fg=fgvorange}
+\setbeamercolor{example text}{fg=fgvblue}
+\setbeamercolor{block title}{bg=fgvnavy!15,fg=fgvnavy}
+\setbeamercolor{block body}{bg=fgvlight}
+\setbeamercolor{block title alerted}{bg=fgvorange!20,fg=fgvorange!80!black}
+\setbeamercolor{block body alerted}{bg=fgvorange!5}
+\setbeamercolor{block title example}{bg=fgvblue!15,fg=fgvblue}
+\setbeamercolor{block body example}{bg=fgvblue!4}
+\setbeamertemplate{itemize items}{\color{fgvorange}$\blacktriangleright$}
+\setbeamerfont{footnote}{size=\tiny}
+
+% ---- code -----------------------------------------------------------
+\lstset{language=Python,basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{fgvblue}\bfseries,commentstyle=\color{fgvgrey}\itshape,
+  stringstyle=\color{fgvorange!80!black},showstringspaces=false,
+  backgroundcolor=\color{fgvlight},frame=none,columns=fullflexible,
+  breaklines=true,xleftmargin=2pt}
+
+% ---- maths shortcuts ----------------------------------------------
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\Corr}{\operatorname{Corr}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\F}{\mathcal{F}}
+\newcommand{\iid}{\overset{\text{iid}}{\sim}}
+\newcommand{\dto}{\xrightarrow{d}}
+\newcommand{\pto}{\xrightarrow{p}}
+\newcommand{\bb}[1]{\bm{#1}}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator{\VaR}{VaR}
+\DeclareMathOperator{\ES}{ES}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\vech}{vech}
+\DeclareMathOperator{\diag}{diag}
+
+\newcommand{\keyidea}[1]{\begin{alertblock}{Key idea}#1\end{alertblock}}
+\newcommand{\src}[1]{\vfill{\tiny\color{fgvgrey}#1}}
+
+% ---- title info ---------------------------------------------------
+\author{Prof.\ Pedro Valls Pereira}
+\institute{FGV EAESP --- \textit{Financial Econometrics for Business Research}}
+\date{2026}

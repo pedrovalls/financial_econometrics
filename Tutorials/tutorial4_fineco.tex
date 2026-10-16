@@ -1,0 +1,117 @@
+\documentclass[11pt]{article}
+\input{notes_preamble}
+\begin{document}
+\coursetitle{Tutorial 4}{Testing SDF Models and the Consumption CAPM with GMM}{Linear SDFs, HJ distance, Euler equations and weak instruments}
+
+\begin{keybox}[Learning goals]
+\begin{enumerate}
+\item Write a general GMM routine with Newey--West weighting, sandwich standard errors and the $J$-test.
+\item Estimate a linear SDF, distinguish $\bb b$ from $\bb\lambda$, and compare models with the HJ distance.
+\item Estimate Euler equations of the consumption CAPM and diagnose weak identification.
+\end{enumerate}
+\end{keybox}
+
+\section*{Data and code}
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+Series & Source \\
+\midrule
+25 size--B/M portfolios, Mkt-RF, SMB, HML, RF & Ken French Data Library \\
+Real PCE (PCECC96), PCE price index (PCECTPI), population (CNP16OV) & FRED \\
+\bottomrule
+\end{tabularx}
+\medskip
+
+Script: \texttt{Code/tutorial4.py}. The function \texttt{gmm(moments, theta0, W, steps, lags)} accepts any
+moment function returning a $T\times q$ array; \texttt{steps} can be 1, 2 or \texttt{"iterate"}.
+
+\begin{lstlisting}
+def newey_west(g, lags):
+    gc = g - g.mean(0); T = len(g)
+    S = gc.T @ gc / T
+    for l in range(1, lags + 1):
+        G = gc[l:].T @ gc[:-l] / T
+        S += (1 - l / (lags + 1)) * (G + G.T)
+    return S
+\end{lstlisting}
+
+\medskip\noindent\textbf{R version.} \texttt{Code/R/tutorial4.R} reproduces every step with the same options (\texttt{Rscript tutorial4.R} or \texttt{Rscript tutorial4.R --simulate}); the code listings below are in Python.
+
+\section{Part A --- A linear SDF for the Fama--French factors}
+
+The moments are $\E[Z_{it}(1-\bb b'(\bb f_t-\bb\mu))]=0$ for the 25 portfolios and $\E(\bb f_t-\bb\mu)=\bb0$.
+\begin{lstlisting}
+def mom_sdf(theta):
+    b, mu = theta[:K], theta[K:]
+    m = 1 - (F - mu) @ b
+    return np.column_stack([Z * m[:, None], F - mu])
+\end{lstlisting}
+
+\begin{taskbox}[Task A1]
+\begin{enumerate}[label=(\alph*)]
+\item Estimate $\bb b$ by first-stage GMM ($\bb W=\bb I$ on the pricing moments) and by two-step efficient GMM
+(Newey--West, 3 lags). Compare point estimates and standard errors. Why can they differ so much?
+\item Compute $\hat{\bb\lambda}=\hat{\bb\Sigma}_f\hat{\bb b}$ and compare with the sample means of the factors and
+with the Fama--MacBeth estimates of Tutorial 3.
+\item Report the $J$-test. Is FF3 rejected? Is CAPM rejected?
+\item Which $b_j$ are significant? Is SMB needed to price the portfolios given Mkt and HML (test $b_{SMB}=0$
+with a Wald test and with the $C$-test)?
+\end{enumerate}
+\end{taskbox}
+
+\begin{taskbox}[Task A2 --- HJ distance]
+\begin{enumerate}[label=(\alph*)]
+\item Compute $\delta_{HJ}$ for CAPM and FF3 using gross returns and $\bb W=\big(\frac1T\sum\bb R_t\bb R_t'\big)^{-1}$.
+\item Why can we compare $\delta_{HJ}$ across models but not $J$ statistics?
+\item (Optional) Bootstrap the difference in $\delta_{HJ}$ between the two models.
+\end{enumerate}
+\end{taskbox}
+
+\section{Part B --- Euler equations}
+Quarterly real per-capita consumption growth $g_{c,t}$, real market return $R_{m,t}$ and real T-bill return
+$R_{f,t}$. Instruments: $\bb z_t=(1,g_{c,t},R_{m,t})'$. Six moments, two parameters:
+\begin{lstlisting}
+def mom_ccapm(theta):
+    beta, gamma = theta
+    m = beta * gc_next ** (-gamma)
+    e = m[:, None] * R_next - 1                     # pricing errors, T x 2
+    return np.einsum("ti,tj->tij", e, Zinst).reshape(len(m), -1)
+\end{lstlisting}
+
+\begin{taskbox}[Task B1]
+\begin{enumerate}[label=(\alph*)]
+\item Estimate $(\beta,\gamma)$ by iterated GMM with Newey--West (4 lags). Interpret the estimates. Is $\hat\beta<1$?
+\item Report the $J$-test. Re-estimate with the market return only and with the T-bill only. Which asset is harder
+to price?
+\item Plot the GMM objective as a function of $\gamma$ (concentrating out $\beta$). Is it well behaved?
+\item Compute the Hansen--Jagannathan bound: plot $\sigma(m)/\E(m)$ for $\gamma\in[0,100]$ against the
+quarterly Sharpe ratio of the market. What is the smallest $\gamma$ consistent with the bound?
+\end{enumerate}
+\end{taskbox}
+
+\section{Part C --- Weak instruments}
+\begin{taskbox}[Task C1]
+\begin{enumerate}[label=(\alph*)]
+\item Estimate $r_{t+1}=\beta_0+\gamma\Delta c_{t+1}+v_{t+1}$ by OLS and by IV with $(\Delta c_t,r_t)$ as instruments.
+\item Report the first-stage $F$. Compare with the \citet{StockYogo2005} rule of thumb ($F>10$).
+\item Construct the Anderson--Rubin confidence set for $\gamma$ by inverting the test of $\gamma=\gamma_0$ over
+a grid. Is it bounded?
+\item Relate your findings to those reported by \citet{Hurn2020} for the Ferson--Harvey data.
+\end{enumerate}
+\end{taskbox}
+
+\section*{What to look for}
+\begin{itemize}
+\item First-stage and efficient GMM can give very different $\bb b$: efficient GMM prices linear combinations of
+portfolios that may have little economic meaning.
+\item HJ distances are typically large and close across models: all models leave sizeable pricing errors.
+\item The C-CAPM requires implausibly large $\gamma$ (and often $\beta>1$); the $J$-test rejects, especially with
+the T-bill included.
+\item Weak instruments: first-stage $F$ near zero, wide or unbounded AR sets.
+\end{itemize}
+
+\begin{thebibliography}{9}\small
+\bibitem[Hurn et~al.(2020)]{Hurn2020} Hurn, S., Martin, V., Phillips, P.~C.~B. and Yu, J. (2020). \textit{Financial Econometric Modeling}, Ch.~8--9. Oxford University Press.
+\bibitem[Stock and Yogo(2005)]{StockYogo2005} Stock, J.~H. and Yogo, M. (2005). Testing for weak instruments in linear IV regression. In D.~Andrews and J.~Stock (eds.), \textit{Identification and Inference for Econometric Models}. Cambridge University Press.
+\end{thebibliography}
+\end{document}

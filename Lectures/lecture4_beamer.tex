@@ -1,0 +1,218 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\input{preamble}
+\title{Lecture 4 --- GMM and Stochastic Discount Factor Models}
+\subtitle{Moment conditions, efficient GMM, J-test, Euler equations and HJ bounds}
+
+\begin{document}
+\maketitle
+
+\begin{frame}{Roadmap}
+\tableofcontents
+\end{frame}
+
+% ==================================================================
+\section{Generalized method of moments}
+% ==================================================================
+\begin{frame}{Why GMM in finance?}
+\begin{itemize}
+  \item Economic theory delivers \alert{moment conditions} (Euler equations, no-arbitrage, orthogonality),
+        rarely full distributions.
+  \item GMM (Hansen, 1982) estimates parameters from moments only --- robust to non-normality,
+        heteroskedasticity and serial correlation.
+  \item Nests OLS, IV, 2SLS, method of moments and (via the score) ML.
+  \item Classic application: Hansen \& Singleton (1982) estimate the consumption CAPM from Euler equations
+        without solving the model.
+\end{itemize}
+\src{Hurn, Martin, Phillips \& Yu (2020), Ch.~8--9; Cochrane (2005), Ch.~10--13; Wang (2009), Sec.~3.5.}
+\end{frame}
+
+\begin{frame}{Set-up}
+Parameter $\bb\theta\in\R^K$; data $\bb x_t$; moment function $\bb g(\bb x_t,\bb\theta)\in\R^q$, $q\ge K$:
+\[\E\big[\bb g(\bb x_t,\bb\theta_0)\big]=\bb0.\]
+Sample moments and GMM estimator:
+\[\bar{\bb g}_T(\bb\theta)=\frac1T\sum_{t=1}^T\bb g(\bb x_t,\bb\theta),\qquad
+\hat{\bb\theta}=\argmin_{\bb\theta}\ \bar{\bb g}_T(\bb\theta)'\,\bb W_T\,\bar{\bb g}_T(\bb\theta).\]
+\begin{itemize}
+  \item $q=K$ (just identified): solve $\bar{\bb g}_T(\hat{\bb\theta})=\bb0$; $\bb W$ irrelevant.
+  \item $q>K$ (over-identified): $\bb W$ chooses which linear combinations of moments are set to zero:
+        FOC $\bb D_T'\bb W_T\bar{\bb g}_T(\hat{\bb\theta})=\bb0$, $\bb D_T=\partial\bar{\bb g}_T/\partial\bb\theta'$.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Examples (Hurn et al., Ch.~9)}
+\begin{itemize}
+  \item \textbf{Present value with random-walk dividends}: $P_t=D_t/\delta$ $\Rightarrow$ $m_t=D_t/P_t-\delta$,
+        $\hat\delta=$ mean dividend yield.
+  \item \textbf{Trade durations} (exponential): $m_t=y_t-\gamma$ $\Rightarrow$ $\hat\gamma=\bar y$.
+  \item \textbf{CAPM by GMM}: $u_t=y_t-\alpha-\beta x_t$, moments $\E(u_t)=\E(u_tx_t)=0$, $\E(u_t^2)=\sigma^2$
+        $\Rightarrow$ OLS.
+  \item \textbf{Gamma model of prices} $f(P)\propto P^{\alpha-1}e^{-\beta P}$:
+        \[\E(P_t)=\tfrac\alpha\beta,\quad \E(P_t^2)=\tfrac{\alpha(\alpha+1)}{\beta^2},\quad \E(1/P_t)=\tfrac{\beta}{\alpha-1}\]
+        --- three moments, two parameters: \alert{over-identified}.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Asymptotic distribution}
+Under stationarity, ergodicity and identification ($\bb D=\E\,\partial\bb g/\partial\bb\theta'$ full column rank):
+\[\sqrt T(\hat{\bb\theta}-\bb\theta_0)\dto N\big(\bb0,\ (\bb D'\bb W\bb D)^{-1}\bb D'\bb W\bb S\bb W\bb D(\bb D'\bb W\bb D)^{-1}\big),\]
+\[\bb S=\sum_{j=-\infty}^{\infty}\E\big[\bb g_t\bb g_{t-j}'\big]\quad(\text{long-run covariance of the moments}).\]
+\keyidea{Optimal weighting $\bb W=\bb S^{-1}$ gives the smallest variance:
+$\ \Var(\hat{\bb\theta})=\tfrac1T(\bb D'\bb S^{-1}\bb D)^{-1}$.}
+\end{frame}
+
+\begin{frame}{Estimating $\bb S$}
+\begin{itemize}
+  \item iid moments: $\hat{\bb S}=\frac1T\sum_t\bb g_t\bb g_t'$ (White).
+  \item Serially correlated moments (overlapping returns, multi-period Euler equations):
+  \alert{Newey--West (1987)}
+  \[\hat{\bb S}=\hat{\bb\Gamma}_0+\sum_{j=1}^{L}\Big(1-\frac{j}{L+1}\Big)(\hat{\bb\Gamma}_j+\hat{\bb\Gamma}_j'),\qquad
+  \hat{\bb\Gamma}_j=\frac1T\sum_t\bb g_t\bb g_{t-j}'.\]
+  \item Bandwidth: $L\approx4(T/100)^{2/9}$ or data-driven (Andrews, 1991; Newey \& West, 1994).
+  \item Center the moments ($\bb g_t-\bar{\bb g}$) when the model is over-identified --- improves power of the $J$-test.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Implementations}
+\begin{itemize}
+  \item \textbf{Two-step}: $\bb W=\bb I$ (or $\bb W=\bb I$ on prices) $\to\hat{\bb\theta}_1\to\hat{\bb S}(\hat{\bb\theta}_1)\to\bb W=\hat{\bb S}^{-1}\to\hat{\bb\theta}_2$.
+  \item \textbf{Iterated}: repeat until convergence; invariant to initial $\bb W$.
+  \item \textbf{Continuously updated (CUE)}: $\min_{\bb\theta}\bar{\bb g}_T(\bb\theta)'\hat{\bb S}(\bb\theta)^{-1}\bar{\bb g}_T(\bb\theta)$
+        (Hansen, Heaton \& Yaron, 1996) --- less finite-sample bias.
+  \item Efficient GMM can perform badly when $q$ is large relative to $T$ (ill-conditioned $\hat{\bb S}$).
+        Cochrane (2005): first-stage $\bb W=\bb I$ keeps the economically interesting moments (pricing
+        the original assets), with GMM standard errors for the chosen $\bb W$.
+  \item Numerical optimization: good starting values, check convergence, scale moments.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Testing}
+\textbf{Over-identifying restrictions} (Hansen's $J$):
+\[J=T\,\bar{\bb g}_T(\hat{\bb\theta})'\hat{\bb S}^{-1}\bar{\bb g}_T(\hat{\bb\theta})\dto\chi^2_{q-K}\quad(\text{efficient }\bb W).\]
+\begin{itemize}
+  \item General $\bb W$: $T\bar{\bb g}_T'\big[\bb M\bb S\bb M'\big]^{+}\bar{\bb g}_T\dto\chi^2_{q-K}$, $\bb M=\bb I-\bb D(\bb D'\bb W\bb D)^{-1}\bb D'\bb W$ (Cochrane, 2005, Ch.~11).
+  \item Wald tests on $\bb\theta$ using the sandwich covariance.
+  \item \textbf{Distance-difference ($C$) test}: compare $J$ restricted vs.\ unrestricted (same $\hat{\bb S}$):
+        $C=J_R-J_U\dto\chi^2_r$; tests subsets of moments or parameter restrictions.
+  \item $J$ is a specification test --- rejection says some moment fails, not which one.
+\end{itemize}
+\end{frame}
+
+% ==================================================================
+\section{Stochastic discount factors}
+% ==================================================================
+\begin{frame}{The fundamental pricing equation}
+\[p_t=\E_t\big(m_{t+1}x_{t+1}\big)\quad\Rightarrow\quad
+\E_t(m_{t+1}R_{t+1})=1,\qquad \E_t(m_{t+1}Z_{t+1})=0.\]
+\begin{itemize}
+  \item $m_{t+1}$: stochastic discount factor (pricing kernel). Exists and is positive under no arbitrage.
+  \item Implication: $\E(R_i)-R^f=-R^f\Cov(m,R_i)$ --- assets that pay off in bad times (high $m$) earn low returns.
+  \item Consumption model: $m_{t+1}=\beta\,u'(C_{t+1})/u'(C_t)$; power utility $\Rightarrow m_{t+1}=\beta(C_{t+1}/C_t)^{-\gamma}$.
+  \item Conditional to unconditional: multiply by instruments $\bb z_t\in\F_t$:
+        \[\E\big[(m_{t+1}R_{t+1}-1)\otimes\bb z_t\big]=\bb0\quad(\text{managed portfolios}).\]
+\end{itemize}
+\end{frame}
+
+\begin{frame}[shrink=4]{Linear factor models as SDFs}
+\[m_{t+1}=a-\bb b'\bb f_{t+1}\quad\Longleftrightarrow\quad \E(R_i)=\gamma+\bb\beta_i'\bb\lambda.\]
+For excess returns, normalize $m=1-\bb b'(\bb f-\bb\mu_f)$:
+\[\E(Z_i)=\Cov(Z_i,\bb f')\,\bb b=\bb\beta_i'\,\underbrace{\bb\Sigma_f\bb b}_{\bb\lambda}.\]
+\begin{itemize}
+  \item $\bb b$: does factor $j$ help price assets \emph{given the others}? (marginal contribution to $m$)
+  \item $\bb\lambda$: is factor $j$ priced? (risk premium, univariate)
+  \item GMM moments: $\E[Z_{it}(1-\bb b'(\bb f_t-\bb\mu))]=0$, $\E(\bb f_t-\bb\mu)=\bb0$;
+        $N$ pricing moments, $K$ parameters $\Rightarrow$ $J\sim\chi^2_{N-K}$.
+  \item Time-series tests of Lecture 3 in GMM form: $\E[\bb u_t\otimes(1,\bb f_t')']=\bb0$ with HAC $\hat{\bb S}$
+        (MacKinlay \& Richardson, 1991).
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Hansen--Jagannathan bound}
+From $0=\E(mZ)=\E(m)\E(Z)+\Corr(m,Z)\sigma(m)\sigma(Z)$ and $|\Corr|\le1$:
+\[\frac{\sigma(m)}{\E(m)}\ \ge\ \frac{|\E(Z)|}{\sigma(Z)}=|SR|.\]
+\begin{itemize}
+  \item Any valid SDF must be volatile enough to price the highest-Sharpe-ratio portfolio.
+  \item US equity: annual $SR\approx0.4$--$0.5$ $\Rightarrow$ $\sigma(m)\ge 0.4$.
+  \item Power utility: $\sigma(m)/\E(m)\approx\gamma\,\sigma(\Delta c)$; with $\sigma(\Delta c)\approx1\%$--$2\%$ $\Rightarrow$
+        $\gamma\ge25$--$50$: the \alert{equity premium puzzle} (Mehra \& Prescott, 1985).
+  \item Adding the mean of $m$ ($=1/R^f$) gives the risk-free rate puzzle (Weil, 1989).
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Hansen--Jagannathan distance}
+For a candidate SDF $m(\bb\theta)$ and gross returns $\bb R$, pricing errors $\bb e(\bb\theta)=\E[m(\bb\theta)\bb R]-\bb1$:
+\[\delta_{HJ}=\min_{\bb\theta}\sqrt{\bb e(\bb\theta)'\,\E(\bb R\bb R')^{-1}\,\bb e(\bb\theta)}.\]
+\begin{itemize}
+  \item Weighting matrix is \alert{model independent} $\Rightarrow$ comparable across models (unlike $J$).
+  \item Interpretation: (i) least-squares distance between $m(\bb\theta)$ and the set of valid SDFs;
+        (ii) maximum pricing error per unit norm of portfolio payoffs.
+  \item Asymptotic distribution: weighted sum of $\chi^2_1$ (Jagannathan \& Wang, 1996); model comparison
+        tests: Kan \& Robotti (2009).
+\end{itemize}
+\end{frame}
+
+% ==================================================================
+\section{Consumption-based asset pricing}
+% ==================================================================
+\begin{frame}{Euler equations with power utility}
+\[\E_t\Big[\beta\Big(\frac{C_{t+1}}{C_t}\Big)^{-\gamma}R_{i,t+1}\Big]=1,\qquad i=1,\dots,N.\]
+GMM with instruments $\bb z_t$ (constant, lagged $\Delta c$, lagged returns):
+\[\bb g_t(\beta,\gamma)=\Big[\beta\Big(\frac{C_{t+1}}{C_t}\Big)^{-\gamma}\bb R_{t+1}-\bb1\Big]\otimes\bb z_t.\]
+\begin{itemize}
+  \item Hansen \& Singleton (1982): $\hat\gamma$ small, $J$ rejects when stocks and bills are included jointly.
+  \item Typical findings: $\hat\gamma$ very large and imprecise; $\hat\beta>1$; strong rejection.
+  \item Data issues: time aggregation, measurement error in consumption, timing convention (beginning vs.\ end of period).
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Linearized C-CAPM and weak instruments}
+Log-normality gives (Hurn et al., Ch.~8):
+\[r_{t+1}=\beta_0+\gamma\,\Delta c_{t+1}+v_{t+1},\qquad \Cov(v_{t+1},\Delta c_{t+1})\neq0.\]
+\begin{itemize}
+  \item OLS inconsistent $\Rightarrow$ IV with $\Delta c_t$, $tb_t$ as instruments.
+  \item Ferson--Harvey quarterly data 1947--1987: $\hat\gamma_{OLS}\in[-0.2,2.3]$; IV with $\Delta c_t$: $\hat\gamma\approx200$--$290$,
+        $p\approx0.98$; adding $tb_t$: $\hat\gamma\approx25$--$30$, still insignificant.
+  \item Consumption growth is nearly unpredictable $\Rightarrow$ \alert{weak instruments}:
+        first-stage $F\approx0$; IV biased toward OLS, non-normal, size distortions.
+  \item Robust inference: Anderson--Rubin, Kleibergen LM, Stock--Wright (2000) $S$-sets for GMM.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Responses to the puzzles}
+\begin{itemize}
+  \item \textbf{Habit formation} (Campbell \& Cochrane, 1999): time-varying risk aversion.
+  \item \textbf{Recursive utility and long-run risk} (Epstein--Zin; Bansal \& Yaron, 2004).
+  \item \textbf{Rare disasters} (Rietz, 1988; Barro, 2006).
+  \item \textbf{Ultimate consumption risk} (Parker \& Julliard, 2005): long-horizon consumption growth.
+  \item \textbf{Conditioning information}: scaled factors, $cay$ (Lettau \& Ludvigson, 2001).
+\end{itemize}
+All imply moment conditions estimable by GMM or simulated method of moments.
+\end{frame}
+
+% ==================================================================
+\section{Summary}
+% ==================================================================
+\begin{frame}{Summary}
+\begin{itemize}
+  \item GMM: estimation from moment conditions; optimal $\bb W=\bb S^{-1}$; HAC $\hat{\bb S}$; $J$-test of over-identification.
+  \item Every asset pricing model is an SDF; linear factor models $\Leftrightarrow$ linear SDFs ($\bb\lambda=\bb\Sigma_f\bb b$).
+  \item HJ bound: SDF volatility must exceed the maximum Sharpe ratio; HJ distance compares models.
+  \item C-CAPM: Euler equations by GMM; equity premium puzzle; weak identification.
+\end{itemize}
+\textbf{Tutorial 4}: linear SDF for FF3, HJ distance, C-CAPM Euler equations, weak instruments.
+\end{frame}
+
+\begin{frame}[shrink=10]{Readings}
+\footnotesize
+\begin{itemize}
+  \item Hurn, Martin, Phillips \& Yu (2020), Ch.~8 (IV, C-CAPM) and Ch.~9 (GMM).
+  \item Cochrane, J. (2005). \textit{Asset Pricing}, rev.\ ed., Ch.~1--2, 5, 10--13.
+  \item Wang, P. (2009). \textit{Financial Econometrics}, Sec.~3.5.
+  \item Hansen, L.~P. (1982). Large sample properties of GMM estimators. \textit{Econometrica} 50, 1029--1054.
+  \item Hansen, L.~P. \& Singleton, K. (1982). Generalized instrumental variables estimation of nonlinear rational expectations models. \textit{Econometrica} 50, 1269--1286.
+  \item Hansen, L.~P. \& Jagannathan, R. (1991). Implications of security market data for models of dynamic economies. \textit{JPE} 99, 225--262.
+  \item Hansen, L.~P. \& Jagannathan, R. (1997). Assessing specification errors in stochastic discount factor models. \textit{JF} 52, 557--590.
+  \item Newey, W. \& West, K. (1987). A simple, positive semi-definite, heteroskedasticity and autocorrelation consistent covariance matrix. \textit{Econometrica} 55, 703--708.
+  \item Stock, J. \& Wright, J. (2000). GMM with weak identification. \textit{Econometrica} 68, 1055--1096.
+\end{itemize}
+\end{frame}
+\end{document}

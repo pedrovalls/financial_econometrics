@@ -1,0 +1,362 @@
+\documentclass[11pt]{article}
+\input{notes_preamble}
+\begin{document}
+\coursetitle{Lecture 1}{Asset Returns: Stylized Facts, Predictability and Market Efficiency}{Lecture notes}
+
+\tableofcontents
+\vspace{1em}
+
+\section{Prices and returns}
+
+Let $P_t$ denote the price of an asset at the end of period $t$ (typically the closing price) and
+$D_t$ the dividend paid during $(t-1,t]$. Prices of stocks, indices and exchange rates behave like
+integrated processes: they wander without a fixed level and their scale depends on arbitrary units.
+Returns, in contrast, are scale-free and, for most assets, plausibly stationary and ergodic, which
+is what we need for time averages to estimate population moments consistently. Investors also care
+directly about returns, since they determine the distribution of future wealth
+\citep{CLM1997,MorettinValls2022,Hurn2020}.
+
+\subsection{Simple and logarithmic returns}
+
+\begin{definition}
+The \emph{simple net return} is $R_t=(P_t+D_t-P_{t-1})/P_{t-1}$ and $1+R_t$ is the \emph{gross return}.
+The \emph{log return} (continuously compounded return) is
+\begin{equation}
+r_t=\log(1+R_t)=\log(P_t+D_t)-\log P_{t-1},
+\end{equation}
+which, without dividends, reduces to $r_t=p_t-p_{t-1}$ with $p_t=\log P_t$.
+\end{definition}
+
+Because $\log(1+u)\le u$ with equality only at $u=0$, $r_t\le R_t$; for daily data the two are
+numerically close. Limited liability implies $R_t\ge-1$, whereas $r_t$ is unbounded, which makes
+log returns more natural for distributions defined on the real line. Note that with dividends
+$r_t$ is a non-linear function of log prices and log dividends, a fact exploited by the
+Campbell--Shiller log-linearization in Section~\ref{sec:cs}.
+
+\subsection{Aggregation}
+
+\paragraph{Over time.} The $k$-period gross return is the product of one-period gross returns,
+\begin{equation}
+1+R_t[k]=\prod_{j=0}^{k-1}(1+R_{t-j}),\qquad\text{so}\qquad r_t[k]=\sum_{j=0}^{k-1}r_{t-j}.
+\end{equation}
+Log returns are additive over time, which makes multi-period moments easy to derive. If returns are
+serially uncorrelated with variance $\sigma^2$, then $\Var(r_t[k])=k\sigma^2$ and volatility scales
+with $\sqrt k$. Moreover, a central limit theorem for weakly dependent sums suggests that
+long-horizon log returns are closer to normal than daily ones (\emph{aggregational Gaussianity}).
+
+\paragraph{Across assets.} For a portfolio with weights $w_i$, $\sum_iw_i=1$, the simple return is
+linear in the constituents' simple returns,
+\begin{equation}
+R_{p,t}=\sum_{i=1}^Nw_iR_{i,t},\qquad\text{but}\qquad r_{p,t}=\log\Big(\sum_{i=1}^Nw_ie^{r_{i,t}}\Big)\neq\sum_iw_ir_{i,t}.
+\end{equation}
+Hence simple returns are the natural unit for portfolio problems (Lectures 3 and 6), while log
+returns are the natural unit for time-series modelling. At daily frequency the approximation
+$r_{p,t}\approx\sum_iw_ir_{i,t}$ is innocuous.
+
+\paragraph{Annualization.} With $h$ periods per year ($h=252$ trading days, $12$ months), the
+annualized mean and volatility of log returns are $h\bar r$ and $\sqrt h\hat\sigma$. The second
+expression relies on the absence of serial correlation; Section~\ref{sec:vr} shows how to test it.
+
+\paragraph{Excess returns.} The excess return is $Z_t=R_t-R^f_t$, where the risk-free rate $R^f_t$
+is known at the beginning of the period. In Brazil the standard choice is the daily CDI or Selic
+rate (BCB SGS series 12 and 11).
+
+\begin{example}[\citealp{MorettinValls2022}, Ex.~1.4]
+For the IBOVESPA with $P_1=3580.80$ and $P_5=4051.90$ one obtains $R_2=-0.004608$,
+$r_2=-0.004619$, $R_5[3]=0.1368$ and $r_5[3]=\log(P_5/P_2)=0.1282$: the discrepancy between
+simple and log returns grows with the size of the movement.
+\end{example}
+
+\section{The unconditional distribution of returns}
+
+\subsection{Moments and normality tests}
+
+For a stationary series with mean $\mu$ and variance $\sigma^2$, skewness and kurtosis are
+\[S=\E(r_t-\mu)^3/\sigma^3,\qquad K=\E(r_t-\mu)^4/\sigma^4.\]
+The normal distribution has $S=0$ and $K=3$. Under iid normality, $\sqrt T\hat S\dto N(0,6)$ and
+$\sqrt T(\hat K-3)\dto N(0,24)$, and the Jarque--Bera statistic
+\begin{equation}
+JB=T\left[\frac{\hat S^2}{6}+\frac{(\hat K-3)^2}{24}\right]\dto\chi^2_2.
+\end{equation}
+
+\begin{warnbox}
+The variances $6/T$ and $24/T$ hold only for iid data. Daily returns display volatility
+clustering, which inflates the sampling variability of $\hat S$ and $\hat K$; moreover, $\hat K$
+requires finite eighth moments to have a well-behaved distribution. Rejections of normality with
+daily data are overwhelming anyway, but confidence intervals for $K$ should be computed with
+HAC-type corrections \citep{BaiNg2005} or a block bootstrap.
+\end{warnbox}
+
+\subsection{Heavy-tailed distributions}
+
+The \textbf{Student-$t$} distribution with $\nu$ degrees of freedom, standardized to unit variance,
+has kurtosis $3+6/(\nu-4)$ for $\nu>4$ and is the workhorse in GARCH likelihoods (typical daily
+estimates $\hat\nu\in[3,8]$). \textbf{Stable Paretian} laws \citep{Mandelbrot1963,Fama1965} are closed
+under addition, but have infinite variance when the characteristic exponent $\alpha<2$, which
+contradicts the observed decline of kurtosis with the horizon \citep[Appendix 1.A]{MorettinValls2022}.
+
+The most important mechanism, however, is conditional heteroskedasticity. If $r_t=\sigma_tz_t$ with
+$z_t\sim N(0,1)$ independent of $\sigma_t$, then
+\begin{equation}
+K=\frac{\E(\sigma_t^4)\E(z_t^4)}{[\E(\sigma_t^2)]^2}=3\,\frac{\E(\sigma_t^4)}{[\E(\sigma_t^2)]^2}\ \ge3,
+\end{equation}
+by Jensen's inequality, with equality only if $\sigma_t$ is constant. A conditionally normal model
+with time-varying variance therefore produces unconditionally fat-tailed returns. Tail thickness is
+summarized by the tail index $\alpha$ in $\Pr(|r_t|>x)\sim Cx^{-\alpha}$; empirical estimates for
+equities are typically between 3 and 5 \citep{Cont2001}. Lecture 6 studies the estimation of
+$\alpha$ with the Hill estimator and extreme value theory.
+
+\section{Stylized facts}
+
+\citet{Cont2001} and \citet[Sec.~1.7]{MorettinValls2022} summarize the robust empirical regularities
+of asset returns:
+\begin{enumerate}
+\item \textbf{Absence of linear autocorrelation}, except at intraday horizons where microstructure
+effects (bid--ask bounce, Lecture 5) generate negative first-order autocorrelation.
+\item \textbf{Heavy tails}, with a finite but low tail index.
+\item \textbf{Gain/loss asymmetry}: large drawdowns are more frequent than equally large gains,
+especially for indices (negative skewness).
+\item \textbf{Aggregational Gaussianity}: the distribution approaches normality as the horizon grows.
+\item \textbf{Volatility clustering}: $\Corr(r_t^2,r_{t-k}^2)>0$ for many lags.
+\item \textbf{Slow decay of the ACF of absolute returns}, often described as long memory in volatility;
+the autocorrelation of $|r_t|^\delta$ is largest for $\delta\approx1$ (Taylor effect).
+\item \textbf{Leverage effect}: $\Corr(r_t,|r_{t+k}|)<0$, i.e.\ negative returns are followed by higher
+volatility \citep{Black1976}.
+\item \textbf{Volume--volatility correlation}.
+\item \textbf{Correlations increase in turbulent markets}, a fact central to Lectures 5 and 7.
+\end{enumerate}
+
+\begin{keybox}
+Returns are approximately a martingale difference sequence, $\E(r_t\mid\F_{t-1})\approx\mu$, but not
+an independent sequence: $\Var(r_t\mid\F_{t-1})=\sigma_t^2$ is time varying and predictable.
+\end{keybox}
+
+\section{Random walks and the efficient markets hypothesis}
+
+\citet{Fama1970} defines a market as efficient with respect to an information set $\F_t$ if
+prices fully reflect $\F_t$, so that no trading rule based on $\F_t$ yields abnormal risk-adjusted
+returns. The weak, semi-strong and strong forms correspond to $\F_t$ containing past prices, all
+public information and all (including private) information. Every test is a \emph{joint} test of
+efficiency and of a model of equilibrium expected returns: predictability may reflect rationally
+time-varying risk premia rather than mispricing \citep{Fama1991,Cochrane2008}.
+
+\citet{CLM1997} distinguish three random-walk hypotheses for $p_t=\mu+p_{t-1}+\varepsilon_t$:
+\textbf{RW1} iid increments; \textbf{RW2} independent but not identically distributed increments;
+\textbf{RW3} uncorrelated increments, $\Cov(\varepsilon_t,\varepsilon_{t-k})=0$ while
+$\Cov(\varepsilon_t^2,\varepsilon_{t-k}^2)$ may differ from zero. Volatility clustering rejects
+RW1 and RW2 but is compatible with RW3. Weak-form efficiency is closest to RW3, or to the stronger
+martingale hypothesis $\E(r_t\mid\F_{t-1})=\mu$. The practical consequence is that tests of
+weak-form efficiency must be \emph{robust to conditional heteroskedasticity}.
+
+\section{Testing for serial correlation}
+
+\subsection{Autocorrelations and portmanteau tests}
+
+The sample autocorrelation is $\hat\rho_k=\hat\gamma_k/\hat\gamma_0$ with
+$\hat\gamma_k=T^{-1}\sum_{t=k+1}^T(r_t-\bar r)(r_{t-k}-\bar r)$. Under iid,
+$\sqrt T\hat\rho_k\dto N(0,1)$ and the Ljung--Box statistic
+\begin{equation}
+Q_{LB}(m)=T(T+2)\sum_{k=1}^m\frac{\hat\rho_k^2}{T-k}\dto\chi^2_m.
+\end{equation}
+Under conditional heteroskedasticity, however,
+$\sqrt T\hat\rho_k\dto N(0,\tau_k)$ with
+\begin{equation}
+\tau_k=\frac{\E\big[(r_t-\mu)^2(r_{t-k}-\mu)^2\big]}{\sigma^4}\ \ge1,
+\end{equation}
+so the standard bands and $Q_{LB}$ over-reject. A robust version replaces $\hat\rho_k^2$ with
+$\hat\rho_k^2/\hat\tau_k$ \citep{Diebold1986,LobatoEtAl2001}. Applied to squared returns,
+$Q_{LB}$ becomes the McLeod--Li test for ARCH effects.
+
+\subsection{Variance ratios}\label{sec:vr}
+
+If returns are uncorrelated, the variance of $q$-period returns is $q$ times the one-period
+variance. The variance ratio
+\begin{equation}
+VR(q)=\frac{\Var(r_t[q])}{q\Var(r_t)}=1+2\sum_{k=1}^{q-1}\Big(1-\frac kq\Big)\rho_k
+\end{equation}
+is a weighted sum of the first $q-1$ autocorrelations with linearly declining weights. It exceeds one
+under positive autocorrelation (momentum, gradual diffusion of information, non-synchronous trading)
+and falls below one under mean reversion or bid--ask bounce \citep[Ch.~2]{Hurn2020}.
+
+\paragraph{The Lo--MacKinlay statistic.} With $nq+1$ log prices and
+$\hat\mu=(p_{nq}-p_0)/(nq)$, \citet{LoMacKinlay1988} define
+\begin{gather*}
+\hat\sigma_a^2=\frac1{nq-1}\sum_{t=1}^{nq}(r_t-\hat\mu)^2,\qquad
+\hat\sigma_c^2(q)=\frac1m\sum_{t=q}^{nq}(p_t-p_{t-q}-q\hat\mu)^2,\\ m=q(nq-q+1)\Big(1-\frac q{nq}\Big),
+\end{gather*}
+using overlapping $q$-period returns and unbiased variance estimators, and
+$\widehat{VR}(q)=\hat\sigma_c^2(q)/\hat\sigma_a^2$. Under RW1,
+\begin{equation}
+z(q)=\frac{\widehat{VR}(q)-1}{\sqrt{\phi(q)}}\dto N(0,1),\qquad \phi(q)=\frac{2(2q-1)(q-1)}{3q(nq)}.
+\end{equation}
+Under RW3 (heteroskedasticity),
+\begin{gather}
+z^*(q)=\frac{\widehat{VR}(q)-1}{\sqrt{\hat\theta(q)}}\dto N(0,1),\qquad
+\hat\theta(q)=\sum_{j=1}^{q-1}\Big[\frac{2(q-j)}q\Big]^2\hat\delta(j),\nonumber\\
+\hat\delta(j)=\frac{\sum_{t=j+1}^{nq}(r_t-\hat\mu)^2(r_{t-j}-\hat\mu)^2}{\big[\sum_{t=1}^{nq}(r_t-\hat\mu)^2\big]^2}.
+\end{gather}
+Testing several horizons simultaneously raises a multiple-comparison issue; \citet{ChowDenning1993}
+use $\max_q|z^*(q)|$ with studentized maximum modulus critical values, and wild-bootstrap versions
+are available.
+
+\paragraph{Evidence.} \citet{LoMacKinlay1988} reject the random walk for weekly US size portfolios
+with $VR>1$, driven largely by small stocks and lead--lag cross-autocorrelations. For individual
+stocks variance ratios are slightly below one. Emerging markets, including Brazil, showed stronger
+positive autocorrelation in the 1990s that weakened afterwards, consistent with the
+\emph{adaptive markets} view of \citet{Lo2004}. Long-horizon ratios ($q$ of several years) are
+typically below one \citep{PoterbaSummers1988}, but such tests have little power.
+
+\begin{warnbox}[Spurious autocorrelation]
+Non-synchronous trading in index constituents produces positive autocorrelation in index
+returns even when every stock follows a random walk \citep{LoMacKinlay1990}. Positive index
+$VR$s at daily frequency should be interpreted with care.
+\end{warnbox}
+
+\subsection{Explosive behaviour and bubbles}
+
+A rational bubble component $B_t$ with $\E_tB_{t+1}=(1+R)B_t$ makes prices explosive. Right-tailed
+unit root tests exploit this: in the ADF regression
+$\Delta p_t=\mu+\delta p_{t-1}+\sum_j\phi_j\Delta p_{t-j}+\varepsilon_t$ one tests $H_0:\delta=0$
+against $H_1:\delta>0$. \citet{PWY2011} compute the ADF statistic on forward-expanding windows and use
+its supremum; the first crossing of the critical value dates the origination of the bubble.
+\citet{PSY2015} generalize this to a double-recursive (GSADF) scheme that detects multiple episodes
+\citep[Ch.~5]{Hurn2020}.
+
+\section{Predictive regressions}
+
+\subsection{Set-up}
+
+Consider the predictive system
+\begin{equation}\label{eq:pred}
+r_{t+1}=\alpha+\beta x_t+u_{t+1},\qquad x_{t+1}=\theta+\rho x_t+v_{t+1},
+\end{equation}
+where $x_t$ is a financial ratio (dividend--price, earnings--price, book-to-market), an interest-rate
+variable (term or default spread, short rate) or a risk measure (variance risk premium). The
+canonical predictor, the log dividend--price ratio $dp_t$, has $\rho\approx0.98$--$0.99$ at monthly
+frequency, and its innovations are strongly negatively correlated with returns
+($\Corr(u,v)\approx-0.9$): when prices rise unexpectedly, the ratio falls.
+
+\subsection{The Campbell--Shiller decomposition}\label{sec:cs}
+
+Log-linearizing the return identity around the mean dividend--price ratio gives
+$r_{t+1}\approx k+\kappa\,pd_{t+1}+\Delta d_{t+1}-pd_t$ with $\kappa=1/(1+\exp(\overline{dp}))$.
+Iterating forward and imposing no bubbles,
+\begin{equation}
+dp_t\approx c+\E_t\sum_{j=0}^\infty\kappa^j\big(r_{t+1+j}-\Delta d_{t+1+j}\big).
+\end{equation}
+A high dividend yield must therefore predict high future returns, low future dividend growth, or
+both. Since the identity holds ex post, $\Var(dp_t)$ can be decomposed into covariances with future
+returns and future dividend growth; in US data most of the variation in $dp$ is associated with
+returns \citep{CampbellShiller1988,Cochrane2008}. \citet[Ch.~8]{Wang2009} develops the VAR
+implementation of the present-value model and the associated tests of rationality, and
+\citet[Ch.~6]{Hurn2020} interpret prices and dividends as a cointegrated system.
+
+\subsection{Small-sample bias}
+
+Write $u_{t+1}=\gamma v_{t+1}+e_{t+1}$ with $\gamma=\sigma_{uv}/\sigma_v^2$. Because the OLS error
+in $\hat\beta$ inherits the error in $\hat\rho$,
+\begin{equation}
+\E(\hat\beta-\beta)=\gamma\,\E(\hat\rho-\rho)\approx-\gamma\,\frac{1+3\rho}{T},
+\end{equation}
+where the last step uses the Kendall approximation for the bias of the AR(1) coefficient
+\citep{Stambaugh1999}. With $\gamma<0$ the slope is biased upward, exactly in the direction of
+finding predictability. A bias-corrected estimator is $\hat\beta^c=\hat\beta+\hat\gamma(1+3\hat\rho)/T$.
+Valid inference near the unit root requires specialized methods: the conditional test of
+\citet{Lewellen2004}, the Bonferroni $Q$-test of \citet{CampbellYogo2006}, or IVX
+\citep{KMS2015}.
+
+\subsection{Long horizons}
+
+Regressing $k$-period cumulative returns on $x_t$ yields slopes that grow approximately as
+$\beta(1-\rho^k)/(1-\rho)$ and $R^2$s that grow with $k$. Overlapping observations induce MA($k-1$)
+errors, so Newey--West standard errors with at least $k$ lags or \citet{Hodrick1992} standard errors are
+needed. Long-horizon results are, to a large extent, implied by the short-horizon slope and the
+persistence of the predictor \citep{BRW2008}.
+
+\subsection{Out-of-sample evaluation}
+
+\citet{GoyalWelch2008} compute recursive forecasts $\hat r_{t+1}=\hat\alpha_t+\hat\beta_tx_t$ using
+data up to $t$ and compare them with the recursive historical mean $\bar r_t$ via
+\begin{equation}
+R^2_{OS}=1-\frac{\sum_t(r_{t+1}-\hat r_{t+1})^2}{\sum_t(r_{t+1}-\bar r_t)^2}.
+\end{equation}
+Most popular predictors deliver $R^2_{OS}<0$. \citet{CampbellThompson2008} show that simple
+restrictions (non-negative forecasts, slopes with the theoretically expected sign) turn many
+$R^2_{OS}$ positive, and that a monthly $R^2_{OS}$ of only $0.5\%$ yields a proportional increase in
+expected return of roughly $R^2_{OS}/S^2$ for a mean--variance investor, where $S$ is the Sharpe ratio
+--- economically meaningful.
+
+Because the predictive model nests the historical mean, the Diebold--Mariano test is not
+appropriate (the MSPE difference is biased against the larger model). \citet{ClarkWest2007} adjust
+the loss differential:
+\begin{equation}
+\hat f_{t+1}=(r_{t+1}-\bar r_t)^2-\big[(r_{t+1}-\hat r_{t+1})^2-(\bar r_t-\hat r_{t+1})^2\big],
+\end{equation}
+and perform a one-sided $t$-test of $\E\hat f_{t+1}=0$, using standard normal critical values.
+
+\paragraph{Economic value.} A mean--variance investor with risk aversion $\gamma$ allocates
+$w_t=\hat r_{t+1}/(\gamma\hat\sigma^2_{t+1})$ to equities. Comparing the certainty-equivalent return
+$\text{CER}=\bar R_p-\tfrac\gamma2\hat\sigma^2_p$ of strategies based on the predictive model and on the
+historical mean translates statistical accuracy into economic gains. Lecture 9 extends this
+framework to high-dimensional predictor sets and machine learning.
+
+\section{Summary}
+\begin{itemize}
+\item Log returns aggregate over time; simple returns aggregate across assets.
+\item Returns are heavy tailed, nearly uncorrelated, but strongly dependent in their second moments.
+\item Weak-form efficiency is best formalized as RW3/martingale; tests must be heteroskedasticity robust.
+\item Predictive regressions with persistent predictors suffer from Stambaugh bias and overlapping-data
+problems; out-of-sample evidence is weak statistically but can be economically relevant.
+\end{itemize}
+
+\section*{Exercises}
+\begin{exercise}
+Show that $VR(2)=1+\rho_1$ and derive the general formula for $VR(q)$ in terms of $\rho_1,\dots,\rho_{q-1}$.
+\end{exercise}
+\begin{exercise}
+Let $r_t=\sigma_tz_t$ with $\sigma_t^2$ taking the values $0.5$ and $1.5$ with equal probability,
+independent of $z_t\sim N(0,1)$. Compute the kurtosis of $r_t$.
+\end{exercise}
+\begin{exercise}
+In the predictive system \eqref{eq:pred} with $\rho=0.98$, $T=600$ and $\Corr(u,v)=-0.9$,
+$\sigma_u=\sigma_v$, compute the Stambaugh bias. How does it compare with a typical estimate of $\beta$?
+\end{exercise}
+\begin{exercise}
+Show that, under the Campbell--Shiller approximation, if dividend growth is unpredictable then
+$\Var(dp_t)=\Cov\big(dp_t,\sum_j\kappa^jr_{t+1+j}\big)$.
+\end{exercise}
+
+\begin{thebibliography}{99}\small
+\bibitem[Bai and Ng(2005)]{BaiNg2005} Bai, J. and Ng, S. (2005). Tests for skewness, kurtosis, and normality for time series data. \textit{Journal of Business \& Economic Statistics}, 23, 49--60.
+\bibitem[Black(1976)]{Black1976} Black, F. (1976). Studies of stock price volatility changes. \textit{Proceedings of the American Statistical Association}, 177--181.
+\bibitem[Boudoukh et~al.(2008)]{BRW2008} Boudoukh, J., Richardson, M. and Whitelaw, R. (2008). The myth of long-horizon predictability. \textit{Review of Financial Studies}, 21, 1577--1605.
+\bibitem[Campbell et~al.(1997)]{CLM1997} Campbell, J.~Y., Lo, A.~W. and MacKinlay, A.~C. (1997). \textit{The Econometrics of Financial Markets}. Princeton University Press.
+\bibitem[Campbell and Shiller(1988)]{CampbellShiller1988} Campbell, J.~Y. and Shiller, R.~J. (1988). The dividend-price ratio and expectations of future dividends and discount factors. \textit{Review of Financial Studies}, 1, 195--228.
+\bibitem[Campbell and Thompson(2008)]{CampbellThompson2008} Campbell, J.~Y. and Thompson, S.~B. (2008). Predicting excess stock returns out of sample: Can anything beat the historical average? \textit{Review of Financial Studies}, 21, 1509--1531.
+\bibitem[Campbell and Yogo(2006)]{CampbellYogo2006} Campbell, J.~Y. and Yogo, M. (2006). Efficient tests of stock return predictability. \textit{Journal of Financial Economics}, 81, 27--60.
+\bibitem[Chow and Denning(1993)]{ChowDenning1993} Chow, K.~V. and Denning, K.~C. (1993). A simple multiple variance ratio test. \textit{Journal of Econometrics}, 58, 385--401.
+\bibitem[Clark and West(2007)]{ClarkWest2007} Clark, T.~E. and West, K.~D. (2007). Approximately normal tests for equal predictive accuracy in nested models. \textit{Journal of Econometrics}, 138, 291--311.
+\bibitem[Cochrane(2008)]{Cochrane2008} Cochrane, J.~H. (2008). The dog that did not bark: A defense of return predictability. \textit{Review of Financial Studies}, 21, 1533--1575.
+\bibitem[Cont(2001)]{Cont2001} Cont, R. (2001). Empirical properties of asset returns: Stylized facts and statistical issues. \textit{Quantitative Finance}, 1, 223--236.
+\bibitem[Diebold(1986)]{Diebold1986} Diebold, F.~X. (1986). Testing for serial correlation in the presence of ARCH. \textit{Proceedings of the American Statistical Association, Business and Economic Statistics Section}, 323--328.
+\bibitem[Fama(1965)]{Fama1965} Fama, E.~F. (1965). The behavior of stock-market prices. \textit{Journal of Business}, 38, 34--105.
+\bibitem[Fama(1970)]{Fama1970} Fama, E.~F. (1970). Efficient capital markets: A review of theory and empirical work. \textit{Journal of Finance}, 25, 383--417.
+\bibitem[Fama(1991)]{Fama1991} Fama, E.~F. (1991). Efficient capital markets: II. \textit{Journal of Finance}, 46, 1575--1617.
+\bibitem[Goyal and Welch(2008)]{GoyalWelch2008} Goyal, A. and Welch, I. (2008). A comprehensive look at the empirical performance of equity premium prediction. \textit{Review of Financial Studies}, 21, 1455--1508.
+\bibitem[Hodrick(1992)]{Hodrick1992} Hodrick, R.~J. (1992). Dividend yields and expected stock returns: Alternative procedures for inference and measurement. \textit{Review of Financial Studies}, 5, 357--386.
+\bibitem[Hurn et~al.(2020)]{Hurn2020} Hurn, S., Martin, V., Phillips, P.~C.~B. and Yu, J. (2020). \textit{Financial Econometric Modeling}. Oxford University Press.
+\bibitem[Kostakis et~al.(2015)]{KMS2015} Kostakis, A., Magdalinos, T. and Stamatogiannis, M.~P. (2015). Robust econometric inference for stock return predictability. \textit{Review of Financial Studies}, 28, 1506--1553.
+\bibitem[Lewellen(2004)]{Lewellen2004} Lewellen, J. (2004). Predicting returns with financial ratios. \textit{Journal of Financial Economics}, 74, 209--235.
+\bibitem[Lo(2004)]{Lo2004} Lo, A.~W. (2004). The adaptive markets hypothesis. \textit{Journal of Portfolio Management}, 30, 15--29.
+\bibitem[Lo and MacKinlay(1988)]{LoMacKinlay1988} Lo, A.~W. and MacKinlay, A.~C. (1988). Stock market prices do not follow random walks: Evidence from a simple specification test. \textit{Review of Financial Studies}, 1, 41--66.
+\bibitem[Lo and MacKinlay(1990)]{LoMacKinlay1990} Lo, A.~W. and MacKinlay, A.~C. (1990). An econometric analysis of nonsynchronous trading. \textit{Journal of Econometrics}, 45, 181--211.
+\bibitem[Lobato et~al.(2001)]{LobatoEtAl2001} Lobato, I., Nankervis, J.~C. and Savin, N.~E. (2001). Testing for autocorrelation using a modified Box--Pierce Q test. \textit{International Economic Review}, 42, 187--205.
+\bibitem[Mandelbrot(1963)]{Mandelbrot1963} Mandelbrot, B. (1963). The variation of certain speculative prices. \textit{Journal of Business}, 36, 394--419.
+\bibitem[Morettin and Valls Pereira(2022)]{MorettinValls2022} Morettin, P.~A. and Valls Pereira, P.~L. (2022). \textit{Econometria Financeira: Um Curso em Séries Temporais Financeiras}, 4th ed. São Paulo.
+\bibitem[Phillips et~al.(2011)]{PWY2011} Phillips, P.~C.~B., Wu, Y. and Yu, J. (2011). Explosive behavior in the 1990s NASDAQ: When did exuberance escalate asset values? \textit{International Economic Review}, 52, 201--226.
+\bibitem[Phillips et~al.(2015)]{PSY2015} Phillips, P.~C.~B., Shi, S. and Yu, J. (2015). Testing for multiple bubbles: Historical episodes of exuberance and collapse in the S\&P 500. \textit{International Economic Review}, 56, 1043--1078.
+\bibitem[Poterba and Summers(1988)]{PoterbaSummers1988} Poterba, J.~M. and Summers, L.~H. (1988). Mean reversion in stock prices: Evidence and implications. \textit{Journal of Financial Economics}, 22, 27--59.
+\bibitem[Stambaugh(1999)]{Stambaugh1999} Stambaugh, R.~F. (1999). Predictive regressions. \textit{Journal of Financial Economics}, 54, 375--421.
+\bibitem[Wang(2009)]{Wang2009} Wang, P. (2009). \textit{Financial Econometrics}, 2nd ed. Routledge.
+\end{thebibliography}
+\end{document}

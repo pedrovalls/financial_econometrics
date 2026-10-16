@@ -1,0 +1,239 @@
+\documentclass[11pt]{article}
+\input{notes_preamble}
+\begin{document}
+\coursetitle{Lecture 3}{Factor Models: Time-Series and Cross-Sectional Tests}{Lecture notes}
+
+\tableofcontents
+\vspace{1em}
+
+\section{Linear factor pricing models}
+
+\subsection{The CAPM as a regression}
+
+Let $Z_{it}=R_{it}-R^f_t$ denote the excess return of asset $i$ and $Z_{mt}$ that of the market
+portfolio. The Sharpe--Lintner CAPM states that
+\begin{equation}
+\E(Z_i)=\beta_i\E(Z_m),\qquad \beta_i=\Cov(Z_i,Z_m)/\Var(Z_m).
+\end{equation}
+It is equivalent to the statement that the market portfolio is on the mean--variance efficient
+frontier. Writing the projection of $Z_{it}$ on $Z_{mt}$,
+\begin{equation}\label{eq:capm}
+Z_{it}=\alpha_i+\beta_iZ_{mt}+u_{it},\qquad \E(u_{it})=\E(Z_{mt}u_{it})=0,
+\end{equation}
+the CAPM restriction is $\alpha_i=0$ for every $i$. Because $u_{it}$ is uncorrelated with
+$Z_{mt}$, total risk decomposes into systematic and idiosyncratic components,
+$\Var(Z_i)=\beta_i^2\Var(Z_m)+\Var(u_i)$; only the first is priced, since the second can be
+diversified away \citep[Ch.~3]{Hurn2020}.
+
+\subsection{Multifactor models}
+
+A linear factor model with $L$ factors $\bb f_t$ states that
+\begin{equation}
+\E(Z_i)=\bb\beta_i'\bb\lambda,\qquad \bb\beta_i=\Var(\bb f)^{-1}\Cov(\bb f,Z_i),
+\end{equation}
+where $\bb\lambda$ is the vector of factor risk premia. Two cases must be distinguished.
+
+\begin{itemize}
+\item \textbf{Traded factors} are themselves excess returns (e.g.\ the market, SMB, HML, WML). Applying the
+model to the factors gives $\bb\lambda=\E(\bb f)$, and the model is tested, as for the CAPM, by the
+restriction $\bb\alpha=\bb0$ in time-series regressions. Leading examples are the three-factor model
+of \citet{FF1993}, the four-factor model of \citet{Carhart1997} and the five-factor model of
+\citet{FF2015}. For Brazil, NEFIN-USP publishes daily market, SMB, HML, WML and IML (illiquidity)
+factors constructed from B3 stocks.
+\item \textbf{Non-traded factors} (consumption growth, industrial production, inflation surprises,
+liquidity innovations) do not have a price; $\bb\lambda$ must be estimated from the cross-section of
+average returns.
+\end{itemize}
+Theoretical justifications include the APT of \citet{Ross1976}, the ICAPM of \citet{Merton1973}, and
+the stochastic discount factor representation discussed in Lecture 4: a linear SDF $m_t=a-\bb b'\bb f_t$
+implies a beta pricing model and vice versa \citep{Cochrane2005}.
+
+\subsection{Choice of test assets}
+Betas of individual stocks are estimated with large errors and are unstable, so tests typically
+use portfolios sorted on characteristics, which spread betas and diversify idiosyncratic noise.
+However, \citet{LNS2010} warn that the 25 size--book-to-market portfolios have such a strong
+three-factor structure that almost any candidate factor correlated with SMB and HML produces a high
+cross-sectional $R^2$. They recommend expanding the set of test assets (industries), reporting the
+GLS $R^2$ and imposing $\bb\lambda=\E(\bb f)$ for traded factors.
+
+\section{Time-series tests}
+
+\subsection{The multivariate regression}
+Stack the $N$ test assets:
+\begin{equation}
+\bb Z_t=\bb\alpha+\bb B\bb f_t+\bb u_t,\qquad \bb u_t\mid\bb f_t\iid N(\bb0,\bb\Sigma),\quad t=1,\dots,T.
+\end{equation}
+Since all equations share the same regressors, OLS equation by equation coincides with GLS (SUR) and
+with Gaussian maximum likelihood. Let $\bar{\bb f}$ and $\hat{\bb\Omega}$ be the sample mean and
+(ML) covariance of the factors and $\hat{\bb\Sigma}$ the ML residual covariance. Conditional on the
+factors,
+\begin{equation}
+\hat{\bb\alpha}\sim N\Big(\bb\alpha,\ \frac1T\big(1+\bar{\bb f}'\hat{\bb\Omega}^{-1}\bar{\bb f}\big)\bb\Sigma\Big).
+\end{equation}
+
+\subsection{Wald and GRS statistics}
+The Wald statistic is
+\begin{equation}
+J_0=T\big(1+\bar{\bb f}'\hat{\bb\Omega}^{-1}\bar{\bb f}\big)^{-1}\hat{\bb\alpha}'\hat{\bb\Sigma}^{-1}\hat{\bb\alpha}\dto\chi^2_N,
+\end{equation}
+and \citet{GRS1989} derive its exact finite-sample distribution under normality:
+\begin{equation}
+J_1=\frac TN\,\frac{T-N-L}{T-L-1}\,\frac{\hat{\bb\alpha}'\tilde{\bb\Sigma}^{-1}\hat{\bb\alpha}}{1+\bar{\bb f}'\hat{\bb\Omega}^{-1}\bar{\bb f}}\sim F_{N,T-N-L},
+\end{equation}
+where $\tilde{\bb\Sigma}$ is the degrees-of-freedom adjusted residual covariance.
+
+\begin{keybox}[Interpretation of GRS]
+Let $SR_f$ be the maximum Sharpe ratio attainable from the factors and $SR_q$ that attainable from
+the factors and the $N$ test assets. Then
+\[
+\hat{\bb\alpha}'\hat{\bb\Sigma}^{-1}\hat{\bb\alpha}=\widehat{SR}^2_q-\widehat{SR}^2_f,\qquad
+J_1\propto\frac{\widehat{SR}^2_q-\widehat{SR}^2_f}{1+\widehat{SR}^2_f}.
+\]
+The test asks whether the test assets enlarge the efficient frontier spanned by the factors.
+\end{keybox}
+
+The GRS test requires $T>N+L$ and loses power when $N$ is large relative to $T$, as $\hat{\bb\Sigma}$
+becomes poorly conditioned. Normality is clearly violated by monthly returns; robust alternatives
+include the GMM Wald test with a HAC covariance matrix \citep{MacKinlayRichardson1991}, which is
+developed in Lecture 4, and bootstrap versions of $J_1$. For $N\gg T$, tests based on sums of
+squared $t$-statistics with cross-sectional dependence corrections are available
+\citep{PesaranYamagata2023}. Beyond $p$-values, economic magnitudes such as the average absolute alpha
+and $A|\hat\alpha_i|/A|\bar Z_i-\bar Z|$ \citep{FF2015} should be reported.
+
+\section{Cross-sectional tests}
+
+\subsection{Two-pass regressions}
+In the first pass, betas are estimated by time-series regressions. In the second pass, average
+excess returns are regressed on the estimated betas,
+\begin{equation}
+\bar Z_i=\lambda_0+\hat{\bb\beta}_i'\bb\lambda+\alpha_i,\qquad i=1,\dots,N,
+\end{equation}
+where $\lambda_0$ should be zero for excess returns and $\alpha_i$ are pricing errors. The approach
+applies to non-traded factors and its $R^2$ summarizes how well betas explain the cross-section of
+average returns. Two problems arise: the regressors $\hat{\bb\beta}_i$ are estimated (errors in
+variables), and the pricing errors are cross-sectionally correlated, which invalidates OLS standard
+errors.
+
+\subsection{Fama--MacBeth}
+\citet{FamaMacBeth1973} run the cross-sectional regression at each date,
+\begin{equation}
+Z_{it}=\lambda_{0t}+\hat{\bb\beta}_i'\bb\lambda_t+\alpha_{it},
+\end{equation}
+and estimate $\bb\lambda$ and its sampling variance by the time-series mean and variance of
+$\hat{\bb\lambda}_t$:
+\begin{equation}
+\hat{\bb\lambda}=\frac1T\sum_{t=1}^T\hat{\bb\lambda}_t,\qquad
+\widehat{\Var}(\hat{\bb\lambda})=\frac1{T^2}\sum_{t=1}^T(\hat{\bb\lambda}_t-\hat{\bb\lambda})(\hat{\bb\lambda}_t-\hat{\bb\lambda})'.
+\end{equation}
+Cross-sectional correlation of the errors is captured automatically because it shows up as time
+variation in $\hat{\bb\lambda}_t$. With constant betas the point estimates equal those of the
+second-pass OLS regression. With persistence in $\hat{\bb\lambda}_t$ (e.g.\ characteristics-based
+regressions), Newey--West standard errors on the series $\hat{\bb\lambda}_t$ are advisable. In
+applications with individual stocks, betas are estimated on rolling windows (e.g.\ the previous 60
+months) to avoid look-ahead bias.
+
+\subsection{Errors in variables: the Shanken correction}
+\citet{Shanken1992} shows that, with iid returns, the asymptotic covariance of the second-pass
+estimator of the factor premia is
+\begin{equation}
+\Var(\hat{\bb\lambda})=\frac1T\Big[(1+\bb\lambda'\bb\Sigma_f^{-1}\bb\lambda)\,(\bb X'\bb X)^{-1}\bb X'\bb\Sigma\bb X(\bb X'\bb X)^{-1}+\bb\Sigma_f^{*}\Big],
+\end{equation}
+where $\bb X=[\bb1,\bb B]$ and $\bb\Sigma_f^{*}$ is the factor covariance bordered by zeros for the
+intercept. The multiplicative term inflates the FM variance; it is small for monthly traded factors
+but can be large for macroeconomic factors with high premia relative to their volatility. The
+additive term would be present even if betas were known. \citet{KRS2013} extend the formulae to
+misspecified models.
+
+\subsection{Pitfalls}
+\begin{itemize}
+\item \textbf{Useless factors.} If a factor is uncorrelated with returns, its betas are pure noise and
+the second pass can deliver a spuriously significant $\hat\lambda$ and a high $R^2$ \citep{KanZhang1999}.
+\item \textbf{Weak identification.} When $\bb B$ is nearly rank deficient, standard inference fails;
+\citet{Kleibergen2009} proposes identification-robust tests.
+\item \textbf{The factor zoo.} Hundreds of factors have been proposed. Accounting for multiple testing,
+\citet{HLZ2016} suggest a $t$-statistic hurdle of about 3.
+\end{itemize}
+
+\section{Portfolio sorts and characteristics}
+
+Portfolio sorts are the non-parametric workhorse of empirical asset pricing. At each date $t$, stocks
+are sorted on a lagged characteristic $c_{i,t-1}$ (size, book-to-market, past 12-month return,
+illiquidity), quantile portfolios are formed (usually value weighted), and the spread between
+extreme portfolios is analyzed. Its mean is tested against zero and its alpha against a benchmark
+factor model. Conditional double sorts control for a second characteristic, typically size. The
+alternative is to run Fama--MacBeth regressions directly on characteristics,
+$Z_{it}=\gamma_{0t}+\bb\gamma_t'\bb c_{i,t-1}+e_{it}$, which accommodates many characteristics at
+once but imposes linearity. Whether characteristics or covariances drive expected returns is a
+long-standing debate \citep{DanielTitman1997}. In small markets such as Brazil, with 100--200 liquid
+stocks, terciles or $2\times3$ sorts are used to ensure diversified portfolios.
+
+\paragraph{Performance measures.} For a managed portfolio with excess return $Z_{pt}$ the Sharpe
+ratio $\bar Z_p/\hat\sigma_p$, the Treynor index $\bar Z_p/\hat\beta_p$, Jensen's alpha from
+\eqref{eq:capm}, and the information ratio $\hat\alpha_p/\hat\sigma_u$ are standard
+\citep[Ch.~3]{Hurn2020}. Multifactor alphas control for exposure to style factors. Under iid returns
+the standard error of the Sharpe ratio is approximately $\sqrt{(1+SR^2/2)/T}$; \citet{Lo2002}
+provides HAC versions.
+
+\section{Statistical factors}
+
+Let $\bb\Sigma_Z=\bb V\bb\Lambda\bb V'$ be the spectral decomposition of the covariance matrix of
+the $N$ returns, eigenvalues in decreasing order. The first $K$ principal components are
+$\bb f_t^{PC}=\bb V_K'(\bb Z_t-\bar{\bb Z})$, and the share of total variance they explain is
+$\sum_{k\le K}\lambda_k/\sum_k\lambda_k$ \citep[Ch.~12]{Hurn2020}. In an approximate factor model
+\citep{ChamberlainRothschild1983}, the first $K$ eigenvalues diverge with $N$ while the remaining
+ones stay bounded; this underlies estimators of the number of factors such as the information
+criteria of \citet{BaiNg2002}. When $N\gg T$, the $T\times T$ matrix $\bb Z\bb Z'$ can be decomposed
+instead \citep{ConnorKorajczyk1986}.
+
+In equity data the first principal component is close to the market, and the next components are
+long--short combinations resembling size and value. In bond data three components --- level, slope and
+curvature --- explain almost all variation of yields (Lecture 8).
+
+Principal components maximize explained variance, not pricing ability. Recent methods address this:
+risk-premium PCA \citep{LettauPelger2020} adds a penalty for pricing errors, instrumented PCA
+\citep{KPS2019} makes loadings functions of observable characteristics, and the three-pass
+estimator of \citet{GiglioXiu2021} recovers risk premia of observable factors that are robust to
+omitted factors. These methods connect this lecture with the machine-learning approaches of
+Lecture 9.
+
+\section*{Exercises}
+\begin{exercise}
+Show that with a single traded factor, $\hat\alpha'\hat\Sigma^{-1}\hat\alpha=\widehat{SR}^2_q-\widehat{SR}^2_m$ for $N=1$.
+\end{exercise}
+\begin{exercise}
+Prove that, when betas are constant over time, the Fama--MacBeth point estimate equals the OLS
+estimate from regressing average returns on betas.
+\end{exercise}
+\begin{exercise}
+For a monthly market premium of $0.6\%$ with volatility $4.5\%$, compute the Shanken multiplier
+$c=1+\lambda^2/\sigma_f^2$. Repeat for a consumption-growth factor with $\lambda=2\%$ and $\sigma_f=0.5\%$.
+\end{exercise}
+
+\begin{thebibliography}{99}\small
+\bibitem[Bai and Ng(2002)]{BaiNg2002} Bai, J. and Ng, S. (2002). Determining the number of factors in approximate factor models. \textit{Econometrica}, 70, 191--221.
+\bibitem[Carhart(1997)]{Carhart1997} Carhart, M. (1997). On persistence in mutual fund performance. \textit{Journal of Finance}, 52, 57--82.
+\bibitem[Chamberlain and Rothschild(1983)]{ChamberlainRothschild1983} Chamberlain, G. and Rothschild, M. (1983). Arbitrage, factor structure, and mean--variance analysis on large asset markets. \textit{Econometrica}, 51, 1281--1304.
+\bibitem[Cochrane(2005)]{Cochrane2005} Cochrane, J.~H. (2005). \textit{Asset Pricing}, revised ed. Princeton University Press.
+\bibitem[Connor and Korajczyk(1986)]{ConnorKorajczyk1986} Connor, G. and Korajczyk, R. (1986). Performance measurement with the arbitrage pricing theory. \textit{Journal of Financial Economics}, 15, 373--394.
+\bibitem[Daniel and Titman(1997)]{DanielTitman1997} Daniel, K. and Titman, S. (1997). Evidence on the characteristics of cross sectional variation in stock returns. \textit{Journal of Finance}, 52, 1--33.
+\bibitem[Fama and French(1993)]{FF1993} Fama, E.~F. and French, K.~R. (1993). Common risk factors in the returns on stocks and bonds. \textit{Journal of Financial Economics}, 33, 3--56.
+\bibitem[Fama and French(2015)]{FF2015} Fama, E.~F. and French, K.~R. (2015). A five-factor asset pricing model. \textit{Journal of Financial Economics}, 116, 1--22.
+\bibitem[Fama and MacBeth(1973)]{FamaMacBeth1973} Fama, E.~F. and MacBeth, J. (1973). Risk, return, and equilibrium: Empirical tests. \textit{Journal of Political Economy}, 81, 607--636.
+\bibitem[Gibbons et~al.(1989)]{GRS1989} Gibbons, M., Ross, S. and Shanken, J. (1989). A test of the efficiency of a given portfolio. \textit{Econometrica}, 57, 1121--1152.
+\bibitem[Giglio and Xiu(2021)]{GiglioXiu2021} Giglio, S. and Xiu, D. (2021). Asset pricing with omitted factors. \textit{Journal of Political Economy}, 129, 1947--1990.
+\bibitem[Harvey et~al.(2016)]{HLZ2016} Harvey, C., Liu, Y. and Zhu, H. (2016). \ldots and the cross-section of expected returns. \textit{Review of Financial Studies}, 29, 5--68.
+\bibitem[Hurn et~al.(2020)]{Hurn2020} Hurn, S., Martin, V., Phillips, P.~C.~B. and Yu, J. (2020). \textit{Financial Econometric Modeling}. Oxford University Press.
+\bibitem[Kan and Zhang(1999)]{KanZhang1999} Kan, R. and Zhang, C. (1999). Two-pass tests of asset pricing models with useless factors. \textit{Journal of Finance}, 54, 203--235.
+\bibitem[Kan et~al.(2013)]{KRS2013} Kan, R., Robotti, C. and Shanken, J. (2013). Pricing model performance and the two-pass cross-sectional regression methodology. \textit{Journal of Finance}, 68, 2617--2649.
+\bibitem[Kelly et~al.(2019)]{KPS2019} Kelly, B., Pruitt, S. and Su, Y. (2019). Characteristics are covariances: A unified model of risk and return. \textit{Journal of Financial Economics}, 134, 501--524.
+\bibitem[Kleibergen(2009)]{Kleibergen2009} Kleibergen, F. (2009). Tests of risk premia in linear factor models. \textit{Journal of Econometrics}, 149, 149--173.
+\bibitem[Lettau and Pelger(2020)]{LettauPelger2020} Lettau, M. and Pelger, M. (2020). Factors that fit the time series and cross-section of stock returns. \textit{Review of Financial Studies}, 33, 2274--2325.
+\bibitem[Lewellen et~al.(2010)]{LNS2010} Lewellen, J., Nagel, S. and Shanken, J. (2010). A skeptical appraisal of asset pricing tests. \textit{Journal of Financial Economics}, 96, 175--194.
+\bibitem[Lo(2002)]{Lo2002} Lo, A.~W. (2002). The statistics of Sharpe ratios. \textit{Financial Analysts Journal}, 58, 36--52.
+\bibitem[MacKinlay and Richardson(1991)]{MacKinlayRichardson1991} MacKinlay, A.~C. and Richardson, M. (1991). Using generalized method of moments to test mean--variance efficiency. \textit{Journal of Finance}, 46, 511--527.
+\bibitem[Merton(1973)]{Merton1973} Merton, R.~C. (1973). An intertemporal capital asset pricing model. \textit{Econometrica}, 41, 867--887.
+\bibitem[Pesaran and Yamagata(2024)]{PesaranYamagata2023} Pesaran, M.~H. and Yamagata, T. (2024). Testing for alpha in linear factor pricing models with a large number of securities. \textit{Journal of Financial Econometrics}, 22, 407--460.
+\bibitem[Ross(1976)]{Ross1976} Ross, S. (1976). The arbitrage theory of capital asset pricing. \textit{Journal of Economic Theory}, 13, 341--360.
+\bibitem[Shanken(1992)]{Shanken1992} Shanken, J. (1992). On the estimation of beta-pricing models. \textit{Review of Financial Studies}, 5, 1--33.
+\end{thebibliography}
+\end{document}

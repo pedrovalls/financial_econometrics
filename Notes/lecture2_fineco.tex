@@ -1,0 +1,286 @@
+\documentclass[11pt]{article}
+\input{notes_preamble}
+\begin{document}
+\coursetitle{Lecture 2}{Event Studies}{Lecture notes --- based on Linton (2019, Ch.~6), Campbell, Lo \& MacKinlay (1997, Ch.~4) and MacKinlay (1997)}
+
+\tableofcontents
+\vspace{1em}
+
+\section{Purpose and logic}
+
+An event study measures the impact of a specific event --- an earnings announcement, a merger, a
+stock split, a change of CEO, a regulatory decision, a monetary-policy announcement --- on the value
+of a firm or asset, using security prices. Under the semi-strong form of market efficiency, public
+information is incorporated quickly into prices, so the economic effect of the event can be read
+from returns over a short window around it \citep[Ch.~6]{Linton2019}. The method serves two
+purposes: it tests market efficiency (is the adjustment fast and complete, or is there drift?), and,
+taking efficiency as given, it measures the value effect of corporate and policy decisions. The
+methodology goes back to \citet{BallBrown1968} and \citet{FFJR1969}; \citet{MacKinlay1997} and
+\citet[Ch.~4]{CLM1997} remain the standard references, and \citet{KothariWarner2007} survey later
+developments.
+
+\section{Design}
+
+\subsection{Timeline and windows}
+Index time relative to the event, with $\tau=0$ the event day. If the announcement occurs after the
+close, $\tau=0$ is the next trading day; if the exact time is uncertain, a two-day window $[0,1]$ or
+$[-1,0]$ is used. The \emph{estimation window} $(T_0,T_1]$, typically $[-250,-30]$ trading days, is
+used to fit the model of normal returns; the \emph{event window} $(T_1,T_2]$ contains $\tau=0$;
+an optional \emph{post-event window} studies drift. The estimation and event windows must not
+overlap, otherwise the event contaminates the normal-return parameters. Short event windows maximize
+power; longer windows detect leakage before the event and slow adjustment after it, at the cost of
+power, since the variance of a cumulated abnormal return grows linearly with the window length.
+
+\subsection{Sample and data}
+The researcher must document the universe of events, the inclusion criteria, the treatment of
+multiple events for the same firm and of overlapping windows, and the screening for confounding
+news. Returns should be computed from prices adjusted for dividends and splits. With daily data
+\citep{BrownWarner1985} the main pitfalls are non-synchronous and thin trading: for illiquid stocks
+OLS betas are biased toward zero, which can be corrected with the estimators of
+\citet{ScholesWilliams1977} or \citet{Dimson1979}, or by using trade-to-trade returns. This is
+particularly relevant on B3, where liquidity is concentrated in a few dozen stocks.
+
+\section{Normal and abnormal returns}
+
+\subsection{Models of normal returns}
+The abnormal return is the difference between the realized return and the return expected in the
+absence of the event,
+\begin{equation}
+AR_{i\tau}=R_{i\tau}-\E(R_{i\tau}\mid\Omega_\tau).
+\end{equation}
+The main choices are:
+\begin{enumerate}
+\item \textbf{Constant-mean model}, $\E(R_{i\tau})=\mu_i$. Despite its simplicity it performs
+surprisingly well \citep{BrownWarner1980}.
+\item \textbf{Market-adjusted model}, $\E(R_{i\tau}\mid R_{m\tau})=R_{m\tau}$, requiring no estimation
+(useful for IPOs).
+\item \textbf{Market model},
+\begin{equation}
+R_{i\tau}=\alpha_i+\beta_iR_{m\tau}+\varepsilon_{i\tau},\qquad\E(\varepsilon_{i\tau})=0,\ \Var(\varepsilon_{i\tau})=\sigma^2_{\varepsilon_i},
+\end{equation}
+estimated by OLS in the estimation window. It is the most common choice.
+\item \textbf{Multifactor models}, adding size, value, momentum or illiquidity factors (NEFIN in Brazil).
+\item \textbf{Economic models} (CAPM, APT), which impose restrictions on $\alpha_i$; they add little in
+practice.
+\end{enumerate}
+The benefit of a richer model is the reduction of the abnormal-return variance: the gain is
+proportional to the $R^2$ of the normal-return regression \citep{MacKinlay1997}. \citet{Linton2019}
+emphasizes two further refinements: allowing for conditional heteroskedasticity in
+$\varepsilon_{i\tau}$ (GARCH errors), which gives more efficient standardization in volatile
+periods, and using panel data or \emph{matched} control firms (same industry, size and book-to-market)
+as the counterfactual.
+
+\subsection{Estimation of abnormal returns}
+Let $\hat\alpha_i,\hat\beta_i,\hat\sigma^2_{\varepsilon_i}$ be the OLS estimates from $L_1$
+estimation-window observations. For $\tau$ in the event window,
+\begin{equation}
+\widehat{AR}_{i\tau}=R_{i\tau}-\hat\alpha_i-\hat\beta_iR_{m\tau},
+\end{equation}
+and, conditional on the market returns, under the null of no event effect,
+\begin{equation}\label{eq:varar}
+\Var(\widehat{AR}_{i\tau})=\sigma^2_{\varepsilon_i}c_{i\tau},\qquad
+c_{i\tau}=1+\frac1{L_1}+\frac{(R_{m\tau}-\hat\mu_m)^2}{\sum_{t}(R_{mt}-\hat\mu_m)^2}.
+\end{equation}
+The second and third terms reflect estimation error in $\hat\alpha_i,\hat\beta_i$; they vanish as $L_1$
+grows. Abnormal returns are aggregated through time into the cumulative abnormal return and across
+the $N$ events into averages:
+\begin{equation}
+CAR_i(\tau_1,\tau_2)=\sum_{\tau=\tau_1}^{\tau_2}\widehat{AR}_{i\tau},\qquad
+AAR_\tau=\frac1N\sum_{i=1}^N\widehat{AR}_{i\tau},\qquad
+CAAR(\tau_1,\tau_2)=\sum_{\tau=\tau_1}^{\tau_2}AAR_\tau.
+\end{equation}
+Ignoring estimation error, under $H_0$ and with independent events,
+$CAR_i(\tau_1,\tau_2)\sim N(0,L_2\sigma^2_{\varepsilon_i})$ with $L_2=\tau_2-\tau_1+1$, and
+$\Var(CAAR)=N^{-2}\sum_iL_2\sigma^2_{\varepsilon_i}$.
+
+\begin{example}[Earnings announcement]
+Suppose the estimation window gives $\hat\alpha=0.0005$, $\hat\beta=1.2$ and
+$\hat\sigma_\varepsilon=0.004$, and the abnormal returns over $[-2,2]$ are
+$0.0010,-0.0030,0.0080,0.0025,-0.0030$. Then $CAR(-2,2)=0.0055$ and, since
+$SD(CAR)=\hat\sigma_\varepsilon\sqrt{L_2}=0.004\sqrt5=0.0089$, the test statistic is
+$t=0.0055/0.0089\approx0.61$: not significant. The day-0 abnormal return alone yields
+$t=0.008/0.004=2.0$.
+\end{example}
+
+\begin{warnbox}[A common mistake]
+The standard deviation of a sum of $L_2$ uncorrelated abnormal returns is $\sigma_\varepsilon\sqrt{L_2}$,
+not $\sigma_\varepsilon/\sqrt{L_2}$. Dividing by $\sqrt{L_2}$ (as for the standard error of a
+\emph{mean}) would give $t=0.0055/(0.004/\sqrt5)\approx3.1$ in the example and a spurious rejection.
+The two are consistent only if the test is about the average daily abnormal return
+$CAR/L_2$, whose standard error is $\sigma_\varepsilon/\sqrt{L_2}$: $t=(0.0055/5)/(0.004/\sqrt5)=0.61$.
+\end{warnbox}
+
+\subsection{The dummy-variable formulation}
+Equivalently, normal and abnormal returns can be estimated in a single regression over the
+estimation and event windows,
+\begin{equation}
+R_t=\beta_0+\beta_1R_{mt}+\sum_{k=-K_1}^{K_2}\delta_k\mathbb 1\{t=k\}+u_t,
+\end{equation}
+where each $\hat\delta_k$ is the abnormal return on event day $k$ and its standard error is
+\eqref{eq:varar} \citep[Ch.~3]{Hurn2020}. Joint hypotheses ($\delta_{-K_1}=\dots=\delta_{K_2}=0$) and
+hypotheses on the CAR ($\sum_k\delta_k=0$) are Wald tests, which can be made heteroskedasticity
+robust. Hurn et al.\ illustrate with the retirement of Exxon's CEO in December 2005: using monthly
+data, the abnormal returns sum to $-12.8\%$, the joint $\chi^2_5$ statistic is 16.4 ($p=0.006$), and
+a significant October coefficient points to anticipation. The formulation is particularly
+convenient for \emph{market-wide} events, such as monetary-policy decisions, where a single series is
+affected on many dates.
+
+\section{Inference}
+
+\subsection{Parametric tests}
+\paragraph{Cross-sectional $t$-test.} Using the cross-sectional standard deviation $s_{CAR}$ of the
+$N$ cumulative abnormal returns,
+\begin{equation}
+t_{CS}=\frac{CAAR}{s_{CAR}/\sqrt N}.
+\end{equation}
+It is robust to event-induced changes in variance but ignores differences in precision across firms
+and cross-sectional correlation.
+
+\paragraph{Patell test.} \citet{Patell1976} standardizes each abnormal return by its own forecast
+standard error, $SAR_{i\tau}=\widehat{AR}_{i\tau}/(\hat\sigma_{\varepsilon_i}\sqrt{c_{i\tau}})$, which
+follows a $t_{L_1-2}$ distribution with variance $(L_1-2)/(L_1-4)$. With
+$SCAR_i=\sum_{\tau}\widehat{AR}_{i\tau}/\big(\hat\sigma_{\varepsilon_i}\sqrt{\sum_\tau c_{i\tau}}\big)$,
+\begin{equation}
+Z_P=\frac{\sum_{i=1}^NSCAR_i}{\sqrt{\sum_{i=1}^N(L_{1i}-2)/(L_{1i}-4)}}\dto N(0,1).
+\end{equation}
+Standardization gives more weight to low-volatility firms and increases power, but the test
+over-rejects when the event itself increases volatility, a frequent situation.
+
+\paragraph{BMP test.} \citet{BMP1991} combine standardization with a cross-sectional estimate of
+the variance of the standardized CARs:
+\begin{equation}
+t_{BMP}=\frac{\overline{SCAR}}{s_{SCAR}/\sqrt N},\qquad
+s^2_{SCAR}=\frac1{N-1}\sum_i(SCAR_i-\overline{SCAR})^2.
+\end{equation}
+It is robust to event-induced variance and is the usual default.
+
+\subsection{Cross-sectional dependence}
+When events cluster in calendar time --- a regulation affecting an industry, a COPOM decision, an
+index rebalancing --- abnormal returns are correlated across firms. With equal variances and average
+pairwise correlation $\bar r$, $\Var(\overline{AR})=\sigma^2[1+(N-1)\bar r]/N$, so even small
+correlations matter when $N$ is large. \citet{KolariPynnonen2010} show that the BMP statistic should
+be scaled as
+\begin{equation}
+t_{KP}=t_{BMP}\sqrt{\frac{1-\bar r}{1+(N-1)\bar r}},
+\end{equation}
+with $\bar r$ estimated from estimation-window residuals. Alternatives are the portfolio approach of
+\citet{Jaffe1974} (aggregate event firms into a portfolio and use its time-series standard
+deviation), dummy-variable SUR systems, and clustered standard errors. When many windows or
+subsamples are reported, the false discovery rate should be controlled \citep{BH1995}.
+
+\subsection{Non-parametric tests}
+Daily abnormal returns are fat-tailed and skewed, so parametric tests can be misspecified with few
+events. \citet{Linton2019} discusses sign and Wilcoxon tests. The \emph{generalized sign test}
+\citep{Cowan1992} compares the number $w$ of positive CARs with its expected value under the null,
+$N\hat p$, where $\hat p$ is the fraction of positive abnormal returns in the estimation window:
+$Z_{GS}=(w-N\hat p)/\sqrt{N\hat p(1-\hat p)}$. The \emph{rank test} of \citet{Corrado1989} ranks each
+firm's abnormal returns over the combined estimation and event windows, $K_{i\tau}$, and defines
+$U_{i\tau}=K_{i\tau}/(n_i+1)-1/2$; with $\bar U_\tau$ the cross-sectional mean,
+\begin{equation}
+Z_C=\frac{\sum_{\tau=\tau_1}^{\tau_2}\bar U_\tau}{\sqrt{L_2}\,S(\bar U)},\qquad S(\bar U)=\Big(\frac1n\sum_{\tau}\bar U^2_\tau\Big)^{1/2}.
+\end{equation}
+Rank and sign tests are well specified under non-normality and frequently more powerful than
+parametric tests with daily data \citep{CorradoZivney1992}.
+
+\subsection{Power}
+\citet{BrownWarner1985} evaluate specification and power by simulation: draw random firms and dates,
+add an artificial abnormal return, and record rejection rates. A back-of-the-envelope calculation
+explains their findings. With a daily residual standard deviation of $2\%$ and $N=50$ events, the
+standard deviation of $AAR_0$ is $0.28\%$, so a two-sided 5\% test detects an abnormal return
+$\delta$ with probability approximately $\Phi(\delta/0.28\%-1.96)$: about $0.94$ for $\delta=1\%$ but
+only $0.42$ for $\delta=0.5\%$. Power falls with the length of the window and rises with the $R^2$ of
+the normal-return model, which motivates multifactor models, GARCH standardization and matched
+controls.
+
+\section{Cross-sectional analysis and applications}
+Once abnormal returns are measured, their determinants are studied with
+$CAR_i=\gamma_0+\bb\gamma'\bb x_i+\eta_i$, with heteroskedasticity-robust standard errors or WLS. Since
+firms choose whether and when to announce, $CAR_i$ is observed on a selected sample and
+$\E(\eta_i\mid\bb x_i)$ may be non-zero; \citet{Prabhala1997} discusses conditional methods.
+\citet{Linton2019} discusses \textbf{stock splits}: on average the short-run reaction is positive, but
+long-run abnormal performance is negligible; cross-sectional regressions show larger reactions for
+smaller firms, consistent with signalling and with improved visibility and liquidity.
+
+\section{Long-horizon event studies}
+Long-run performance after IPOs, SEOs, repurchases or mergers is measured in two ways.
+
+\paragraph{Buy-and-hold abnormal returns.} \citet{BarberLyon1997} define
+$BHAR_i(T)=\prod_{t=1}^T(1+R_{it})-\prod_{t=1}^T(1+R_{b,t})$, the difference between the investor's
+compounded return and that of a benchmark (reference portfolio or matched firm). BHARs are strongly
+right-skewed, and new-listing and rebalancing biases distort tests. \citet{LBT1999} propose the
+skewness-adjusted statistic
+$t_{sa}=\sqrt N\big(S+\tfrac13\hat\gamma S^2+\tfrac1{6N}\hat\gamma\big)$, with
+$S=\overline{BHAR}/s_{BHAR}$ and $\hat\gamma$ the sample skewness, and a bootstrap.
+
+\paragraph{Calendar-time portfolios.} Each month, form a portfolio of all firms with an event in the
+past $T$ months and regress its excess return on factors; the intercept measures average monthly
+abnormal performance \citep{Fama1998,MitchellStafford2000}. Cross-sectional correlation is handled
+automatically. Both approaches suffer from the joint-hypothesis (bad-model) problem, which is much
+more serious at long horizons than at short ones.
+
+\section{Event-study designs for policy evaluation}
+In applied microeconomics, ``event study'' denotes a dynamic difference-in-differences design for
+units adopting a treatment at different dates $E_i$:
+\begin{equation}
+y_{it}=\alpha_i+\lambda_t+\sum_{k\neq-1}\delta_k\mathbb 1\{t-E_i=k\}+u_{it}.
+\end{equation}
+With staggered adoption and heterogeneous effects, the two-way fixed-effects estimator mixes
+comparisons with already-treated units and can be severely biased. \citet{SunAbraham2021},
+\citet{CallawaySantAnna2021} and \citet{BJS2024} provide robust estimators. Pre-event coefficients
+(leads) and their confidence intervals should always be reported.
+
+\section{Reporting checklist}
+\begin{enumerate}
+\item Event definition, universe and sample criteria.
+\item Estimation and event windows, with economic rationale.
+\item Normal-return model and diagnostics (heteroskedasticity, non-synchronous trading).
+\item AAR, CAAR and CAR with confidence intervals and $p$-values.
+\item Tests (cross-sectional $t$, Patell, BMP, Corrado, sign) and corrections for cross-sectional dependence.
+\item Robustness: placebos, block bootstrap, alternative windows and models; long-run analysis if relevant.
+\item For policy designs: DiD specification, pre-trends and modern estimators.
+\end{enumerate}
+
+\section*{Exercises}
+\begin{exercise}
+Derive \eqref{eq:varar}, the variance of the market-model abnormal return, including the
+estimation error in $\hat\alpha_i$ and $\hat\beta_i$.
+\end{exercise}
+\begin{exercise}
+For $N=30$ events on the same day with $\bar r=0.10$, by how much does the KP adjustment reduce the BMP
+statistic?
+\end{exercise}
+\begin{exercise}
+Using the power approximation in the text, how many events are needed to detect $\delta=0.5\%$ with
+power $0.8$ when $\sigma_\varepsilon=2\%$? And for a $[-1,1]$ window with the effect spread evenly?
+\end{exercise}
+
+\begin{thebibliography}{99}\small
+\bibitem[Ball and Brown(1968)]{BallBrown1968} Ball, R. and Brown, P. (1968). An empirical evaluation of accounting income numbers. \textit{Journal of Accounting Research}, 6, 159--178.
+\bibitem[Barber and Lyon(1997)]{BarberLyon1997} Barber, B.~M. and Lyon, J.~D. (1997). Detecting long-run abnormal stock returns: The empirical power and specification of test statistics. \textit{Journal of Financial Economics}, 43, 341--372.
+\bibitem[Benjamini and Hochberg(1995)]{BH1995} Benjamini, Y. and Hochberg, Y. (1995). Controlling the false discovery rate. \textit{Journal of the Royal Statistical Society B}, 57, 289--300.
+\bibitem[Boehmer et~al.(1991)]{BMP1991} Boehmer, E., Musumeci, J. and Poulsen, A.~B. (1991). Event-study methodology under conditions of event-induced variance. \textit{Journal of Financial Economics}, 30, 253--272.
+\bibitem[Borusyak et~al.(2024)]{BJS2024} Borusyak, K., Jaravel, X. and Spiess, J. (2024). Revisiting event-study designs: Robust and efficient estimation. \textit{Review of Economic Studies}, 91, 3253--3285.
+\bibitem[Brown and Warner(1980)]{BrownWarner1980} Brown, S.~J. and Warner, J.~B. (1980). Measuring security price performance. \textit{Journal of Financial Economics}, 8, 205--258.
+\bibitem[Brown and Warner(1985)]{BrownWarner1985} Brown, S.~J. and Warner, J.~B. (1985). Using daily stock returns: The case of event studies. \textit{Journal of Financial Economics}, 14, 3--31.
+\bibitem[Callaway and Sant'Anna(2021)]{CallawaySantAnna2021} Callaway, B. and Sant'Anna, P.~H.~C. (2021). Difference-in-differences with multiple time periods. \textit{Journal of Econometrics}, 225, 200--230.
+\bibitem[Campbell et~al.(1997)]{CLM1997} Campbell, J.~Y., Lo, A.~W. and MacKinlay, A.~C. (1997). \textit{The Econometrics of Financial Markets}. Princeton University Press.
+\bibitem[Corrado(1989)]{Corrado1989} Corrado, C.~J. (1989). A nonparametric test for abnormal security-price performance in event studies. \textit{Journal of Financial Economics}, 23, 385--395.
+\bibitem[Corrado and Zivney(1992)]{CorradoZivney1992} Corrado, C.~J. and Zivney, T.~L. (1992). The specification and power of the sign test in event study hypothesis tests using daily stock returns. \textit{Journal of Financial and Quantitative Analysis}, 27, 465--478.
+\bibitem[Cowan(1992)]{Cowan1992} Cowan, A.~R. (1992). Nonparametric event study tests. \textit{Review of Quantitative Finance and Accounting}, 2, 343--358.
+\bibitem[Dimson(1979)]{Dimson1979} Dimson, E. (1979). Risk measurement when shares are subject to infrequent trading. \textit{Journal of Financial Economics}, 7, 197--226.
+\bibitem[Fama(1998)]{Fama1998} Fama, E.~F. (1998). Market efficiency, long-term returns, and behavioral finance. \textit{Journal of Financial Economics}, 49, 283--306.
+\bibitem[Fama et~al.(1969)]{FFJR1969} Fama, E.~F., Fisher, L., Jensen, M.~C. and Roll, R. (1969). The adjustment of stock prices to new information. \textit{International Economic Review}, 10, 1--21.
+\bibitem[Hurn et~al.(2020)]{Hurn2020} Hurn, S., Martin, V., Phillips, P.~C.~B. and Yu, J. (2020). \textit{Financial Econometric Modeling}. Oxford University Press.
+\bibitem[Jaffe(1974)]{Jaffe1974} Jaffe, J.~F. (1974). Special information and insider trading. \textit{Journal of Business}, 47, 410--428.
+\bibitem[Kolari and Pynn\"onen(2010)]{KolariPynnonen2010} Kolari, J.~W. and Pynn\"onen, S. (2010). Event study testing with cross-sectional correlation of abnormal returns. \textit{Review of Financial Studies}, 23, 3996--4025.
+\bibitem[Kothari and Warner(2007)]{KothariWarner2007} Kothari, S.~P. and Warner, J.~B. (2007). Econometrics of event studies. In B.~E. Eckbo (ed.), \textit{Handbook of Corporate Finance: Empirical Corporate Finance}, Vol.~1. Elsevier.
+\bibitem[Linton(2019)]{Linton2019} Linton, O. (2019). \textit{Financial Econometrics: Models and Methods}, Ch.~6, Event study analysis. Cambridge University Press.
+\bibitem[Lyon et~al.(1999)]{LBT1999} Lyon, J.~D., Barber, B.~M. and Tsai, C.-L. (1999). Improved methods for tests of long-run abnormal stock returns. \textit{Journal of Finance}, 54, 165--201.
+\bibitem[MacKinlay(1997)]{MacKinlay1997} MacKinlay, A.~C. (1997). Event studies in economics and finance. \textit{Journal of Economic Literature}, 35, 13--39.
+\bibitem[Mitchell and Stafford(2000)]{MitchellStafford2000} Mitchell, M.~L. and Stafford, E. (2000). Managerial decisions and long-term stock price performance. \textit{Journal of Business}, 73, 287--329.
+\bibitem[Patell(1976)]{Patell1976} Patell, J.~M. (1976). Corporate forecasts of earnings per share and stock price behavior: Empirical tests. \textit{Journal of Accounting Research}, 14, 246--276.
+\bibitem[Prabhala(1997)]{Prabhala1997} Prabhala, N.~R. (1997). Conditional methods in event studies and an equilibrium justification for standard event-study procedures. \textit{Review of Financial Studies}, 10, 1--38.
+\bibitem[Scholes and Williams(1977)]{ScholesWilliams1977} Scholes, M. and Williams, J. (1977). Estimating betas from nonsynchronous data. \textit{Journal of Financial Economics}, 5, 309--327.
+\bibitem[Sun and Abraham(2021)]{SunAbraham2021} Sun, L. and Abraham, S. (2021). Estimating dynamic treatment effects in event studies with heterogeneous treatment effects. \textit{Journal of Econometrics}, 225, 175--199.
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,98 @@
+% ------------------------------------------------------------------
+% notes_preamble.tex -- shared preamble for lecture notes and tutorials
+% Financial Econometrics for Business Research -- FGV EAESP
+% ------------------------------------------------------------------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathpazo}
+\renewcommand{\ttdefault}{txtt}
+\usepackage{microtype}
+\usepackage[a4paper,margin=2.5cm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,bm}
+\usepackage{booktabs,multirow,array,tabularx}
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=*,itemsep=2pt}
+\usepackage{xcolor}
+\usepackage{tikz,pgfplots}
+\pgfplotsset{compat=1.16}
+\usepackage[most]{tcolorbox}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[round,authoryear]{natbib}
+\usepackage[colorlinks=true,linkcolor=fgvblue,citecolor=fgvblue,urlcolor=fgvblue]{hyperref}
+
+\definecolor{fgvnavy}{RGB}{0,45,98}
+\definecolor{fgvblue}{RGB}{0,94,184}
+\definecolor{fgvorange}{RGB}{230,120,0}
+\definecolor{fgvgrey}{RGB}{110,110,110}
+\definecolor{fgvlight}{RGB}{235,240,247}
+
+\titleformat{\section}{\Large\bfseries\color{fgvnavy}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\large\bfseries\color{fgvnavy}}{\thesubsection}{0.8em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\itshape}{\thesubsubsection}{0.8em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancyhead[L]{\small\color{fgvgrey}Financial Econometrics for Business Research}
+\fancyhead[R]{\small\color{fgvgrey}\docshort}
+\newcommand{\docshort}{}
+\fancyfoot[L]{\small\color{fgvgrey}FGV EAESP --- Prof.\ Pedro Valls Pereira}
+\fancyfoot[R]{\small\thepage}
+
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[section]
+\newtheorem{example}{Example}[section]
+\newtheorem{assumption}{Assumption}[section]
+\newtheorem{exercise}{Exercise}[section]
+\theoremstyle{plain}
+\newtheorem{proposition}{Proposition}[section]
+\newtheorem{theorem}{Theorem}[section]
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}[section]
+
+\newtcolorbox{keybox}[1][Key idea]{colback=fgvlight,colframe=fgvnavy,
+  fonttitle=\bfseries,title=#1,boxrule=0.6pt,arc=2pt,left=6pt,right=6pt}
+\newtcolorbox{warnbox}[1][Pitfall]{colback=fgvorange!6,colframe=fgvorange!85!black,
+  fonttitle=\bfseries,title=#1,boxrule=0.6pt,arc=2pt,left=6pt,right=6pt}
+\newtcolorbox{taskbox}[1][Task]{colback=white,colframe=fgvblue,
+  fonttitle=\bfseries,title=#1,boxrule=0.6pt,arc=2pt,left=6pt,right=6pt}
+
+\lstset{language=Python,basicstyle=\ttfamily\small,
+  keywordstyle=\color{fgvblue}\bfseries,commentstyle=\color{fgvgrey}\itshape,
+  stringstyle=\color{fgvorange!80!black},showstringspaces=false,
+  backgroundcolor=\color{fgvlight},frame=leftline,rulecolor=\color{fgvnavy},
+  framerule=1.2pt,columns=fullflexible,breaklines=true,
+  xleftmargin=6pt,aboveskip=8pt,belowskip=8pt,numbers=none}
+
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\Corr}{\operatorname{Corr}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\F}{\mathcal{F}}
+\newcommand{\iid}{\overset{\text{iid}}{\sim}}
+\newcommand{\dto}{\xrightarrow{d}}
+\newcommand{\pto}{\xrightarrow{p}}
+\newcommand{\bb}[1]{\bm{#1}}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator{\VaR}{VaR}
+\DeclareMathOperator{\ES}{ES}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\vech}{vech}
+\DeclareMathOperator{\diag}{diag}
+
+% title block
+\newcommand{\coursetitle}[3]{\gdef\docshort{#1}%
+  \begin{center}
+  {\small\color{fgvgrey}FGV EAESP --- MSc/PhD in Business Administration}\\[2pt]
+  {\small\color{fgvgrey}Financial Econometrics for Business Research}\\[10pt]
+  {\LARGE\bfseries\color{fgvnavy}#1}\\[6pt]
+  {\Large\color{fgvnavy}#2}\\[10pt]
+  {\normalsize Prof.\ Pedro Valls Pereira \quad\textperiodcentered\quad \href{mailto:pedro.valls@fgv.br}{pedro.valls@fgv.br}}\\[2pt]
+  {\small\color{fgvgrey}#3}
+  \end{center}
+  \vspace{4pt}{\color{fgvorange}\hrule height 1pt}\vspace{10pt}}
+\setlength{\emergencystretch}{3em}

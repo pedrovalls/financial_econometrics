@@ -1,0 +1,154 @@
+\documentclass[11pt]{article}
+\input{notes_preamble}
+\begin{document}
+\coursetitle{Lecture 7}{Dependence Modelling: Copulas and Tail Dependence}{Lecture notes}
+
+\tableofcontents
+\vspace{1em}
+
+\section{Measures of dependence}
+
+Linear correlation is the natural dependence measure for elliptical distributions, but it has serious
+limitations for financial data \citep[Ch.~7]{MFE2015}: it is not invariant to non-linear increasing
+transformations, it requires finite variances, the set of attainable correlations depends on the
+marginals, and zero correlation does not imply independence. Most importantly, it does not describe
+dependence in the tails. Equity returns display \emph{asymmetric} dependence: correlations conditional on
+joint large losses exceed those conditional on joint large gains \citep{LonginSolnik2001,AngChen2002}.
+Portfolio risk, joint defaults, contagion and systemic-risk measures all depend on this tail behaviour
+\citep[Ch.~18]{Hurn2020}, \citep[Ch.~11]{MorettinValls2022}.
+
+Rank correlations depend only on the copula. Kendall's $\tau$ is the probability of concordance minus the
+probability of discordance of two independent draws, and Spearman's $\rho_S$ is the correlation of the
+probability integral transforms $F_X(X)$ and $F_Y(Y)$. Tail dependence coefficients describe the limiting
+probability of joint extremes:
+\begin{equation}
+\lambda_L=\lim_{q\downarrow0}\Pr(U_1\le q\mid U_2\le q)=\lim_{q\downarrow0}\frac{C(q,q)}{q},\qquad
+\lambda_U=\lim_{q\uparrow1}\frac{1-2q+C(q,q)}{1-q},
+\end{equation}
+where $U_i=F_i(X_i)$ and $C$ is the copula defined below. \citet{Hurn2020} denote them $\tau_L$ and $\tau_U$.
+
+\section{Copulas}
+
+\subsection{Sklar's theorem}
+A copula is a distribution function on $[0,1]^N$ with uniform marginals. \citet{Sklar1959} shows that every
+joint distribution $F$ with marginals $F_1,\dots,F_N$ can be written as
+\begin{equation}
+F(x_1,\dots,x_N)=C(F_1(x_1),\dots,F_N(x_N)),
+\end{equation}
+with $C$ unique when the marginals are continuous, and that combining any copula with any marginals yields a
+valid joint distribution. Differentiating, the joint density factorizes as
+\begin{equation}
+f(\bb x)=c(F_1(x_1),\dots,F_N(x_N))\prod_{i=1}^Nf_i(x_i),\qquad c(\bb u)=\frac{\partial^NC(\bb u)}{\partial u_1\cdots\partial u_N}.
+\end{equation}
+The practical implication is modular modelling: the marginal behaviour of each asset (conditional mean,
+GARCH volatility, fat tails, skewness) is modelled with univariate tools, and the dependence structure is
+modelled separately by the copula.
+
+\subsection{Properties}
+Every copula satisfies the Fr\'echet--Hoeffding bounds
+$\max(\sum_iu_i-N+1,0)\le C(\bb u)\le\min_iu_i$; the upper bound corresponds to comonotonic variables and, for
+$N=2$, the lower bound to countermonotonic variables. Copulas are invariant to strictly increasing
+transformations of the variables. The survival copula $\hat C(u,v)=u+v-1+C(1-u,1-v)$ interchanges the lower
+and upper tails, so ``rotated'' versions of asymmetric copulas are available.
+
+\subsection{Families}
+\begin{itemize}
+\item \textbf{Gaussian}: $C(u,v)=\Phi_\rho(\Phi^{-1}(u),\Phi^{-1}(v))$; no tail dependence for $|\rho|<1$.
+\item \textbf{Student-$t$}: $C(u,v)=T_{\rho,\nu}(t_\nu^{-1}(u),t_\nu^{-1}(v))$; symmetric tail dependence
+$\lambda_L=\lambda_U=2t_{\nu+1}\big(-\sqrt{(\nu+1)(1-\rho)/(1+\rho)}\big)$, which increases as $\nu$ decreases.
+\item \textbf{Clayton}: $C(u,v)=(u^{-\theta}+v^{-\theta}-1)^{-1/\theta}$, $\theta>0$; lower tail dependence $2^{-1/\theta}$.
+\item \textbf{Gumbel}: $C(u,v)=\exp\{-[(-\ln u)^\theta+(-\ln v)^\theta]^{1/\theta}\}$, $\theta\ge1$; upper tail dependence $2-2^{1/\theta}$.
+\item \textbf{Frank}: symmetric, no tail dependence.
+\end{itemize}
+Kendall's $\tau$ has simple expressions: $\tfrac2\pi\arcsin\rho$ for elliptical copulas, $\theta/(\theta+2)$ for
+Clayton and $1-1/\theta$ for Gumbel, which provide method-of-moments estimators. Mixtures and the symmetrized
+Joe--Clayton copula of \citet{Patton2006} allow different, non-zero lower and upper tail dependence.
+
+\section{Estimation and inference}
+
+\subsection{Likelihood-based methods}
+With marginal parameters $\bb\alpha_i$ and copula parameters $\bb\delta$, the log-likelihood is
+\begin{equation}
+\ell(\bb\theta)=\sum_t\sum_i\log f_i(r_{it};\bb\alpha_i)+\sum_t\log c\big(F_1(r_{1t};\bb\alpha_1),\dots,F_N(r_{Nt};\bb\alpha_N);\bb\delta\big).
+\end{equation}
+Full maximum likelihood is efficient but numerically demanding. The \emph{inference functions for margins}
+(IFM) method \citep{JoeXu1996} first estimates each marginal model, then maximizes the copula part with
+$\hat u_{it}=F_i(r_{it};\hat{\bb\alpha}_i)$; standard errors must account for the first step. The
+\emph{canonical} (pseudo-) ML estimator \citep{GGR1995} uses the rescaled ranks $\hat u_{it}=\text{rank}(r_{it})/(T+1)$,
+which makes the copula estimates robust to misspecified marginals. For time series, both approaches are
+applied to standardized residuals from ARMA--GARCH models; \citet{ChenFan2006} and \citet{Remillard2017}
+show that the estimation error in the GARCH filters does not affect the asymptotic distribution of the
+rank-based copula estimator.
+
+\subsection{Example}
+\citet[Ch.~18]{Hurn2020} estimate four models by full ML for daily S\&P 100 and S\&P 600 returns (1995--2011).
+Moving from normal to Student-$t$ marginals ($\hat\nu\approx4$) produces the largest gain in likelihood; replacing
+the Gaussian copula by a $t$ copula ($\hat\eta=4.5$, $\hat\delta=0.815$) yields a further improvement and implies
+$\hat\lambda_L=\hat\lambda_U=0.48$. A Clayton copula implies a lower tail dependence of 0.73, but fits worse than
+the $t$ copula, indicating that upper-tail dependence is also present.
+
+\subsection{Model selection and goodness of fit}
+The marginal models must be checked first: if the PITs are not iid uniform, the copula is misspecified by
+construction \citep[Ch.~7]{Hurn2020}. Copulas are compared with information criteria, non-nested likelihood-ratio
+tests \citep{ChenFan2006}, goodness-of-fit tests based on the distance between the empirical copula
+$C_T(u,v)=T^{-1}\sum_t\mathbb 1(\hat u_{1t}\le u,\hat u_{2t}\le v)$ and the fitted copula with a parametric
+bootstrap \citep{GRB2009}, and by comparing model-implied tail dependence with the non-parametric estimates
+$C_T(q,q)/q$ for small $q$.
+
+\section{Dynamic and high-dimensional copulas}
+Dependence varies over time. \citet{Patton2006} lets the copula parameter follow an observation-driven recursion,
+for example
+$\rho_t=\Lambda\big(\omega+\beta\rho_{t-1}+\alpha\tfrac1{10}\sum_{j=1}^{10}\Phi^{-1}(u_{1,t-j})\Phi^{-1}(u_{2,t-j})\big)$
+with $\Lambda$ a transformation keeping $\rho_t$ in $(-1,1)$. Alternatives include DCC dynamics inside a $t$ copula,
+score-driven (GAS) copulas \citep{CKL2013}, and regime-switching copulas. In the contagion literature,
+\citet{ForbesRigobon2002} show that correlations computed in high-volatility periods are biased upward, so increases
+in dependence must be assessed conditionally on volatility --- which is exactly what copulas applied to
+GARCH residuals do.
+
+In high dimensions, elliptical copulas are tractable but restrict all pairs to the same tail behaviour, and
+one-parameter Archimedean copulas impose exchangeability. Vine (pair-copula) constructions \citep{ACFB2009}
+build an $N$-dimensional density from $N(N-1)/2$ bivariate conditional copulas arranged in a sequence of trees,
+allowing different families for different pairs. Factor copulas \citep{OhPatton2017} generate dependence
+from latent common factors with flexible distributions and scale to hundreds of assets.
+
+\section{Applications to risk}
+Portfolio VaR and ES are computed by simulation: draw $\bb u$ from the fitted copula, transform with the
+inverse conditional marginal distributions (e.g.\ GARCH-$t$ forecasts), and aggregate. A Gaussian copula
+under-states the probability of joint extreme losses relative to a $t$ or Clayton copula with the same rank
+correlation. The use of the Gaussian copula to price CDO tranches \citep{Li2000} and its role in the 2007--2008
+crisis is a cautionary tale. Copulas also deliver systemic-risk measures such as CoVaR \citep{AdrianBrunnermeier2016}
+and quantify the loss of diversification in crises, a central question for Brazilian investors allocating
+abroad.
+
+\section*{Exercises}
+\begin{exercise}
+Derive the lower tail dependence of the Clayton copula and the upper tail dependence of the Gumbel copula.
+\end{exercise}
+\begin{exercise}
+Show that the survival copula of the Clayton copula has upper tail dependence $2^{-1/\theta}$.
+\end{exercise}
+\begin{exercise}
+For a $t$ copula with $\rho=0.5$, compute $\lambda_L$ for $\nu=3,5,10,30$. Comment.
+\end{exercise}
+
+\begin{thebibliography}{99}\small
+\bibitem[Aas et~al.(2009)]{ACFB2009} Aas, K., Czado, C., Frigessi, A. and Bakken, H. (2009). Pair-copula constructions of multiple dependence. \textit{Insurance: Mathematics and Economics}, 44, 182--198.
+\bibitem[Adrian and Brunnermeier(2016)]{AdrianBrunnermeier2016} Adrian, T. and Brunnermeier, M.~K. (2016). CoVaR. \textit{American Economic Review}, 106, 1705--1741.
+\bibitem[Ang and Chen(2002)]{AngChen2002} Ang, A. and Chen, J. (2002). Asymmetric correlations of equity portfolios. \textit{Journal of Financial Economics}, 63, 443--494.
+\bibitem[Chen and Fan(2006)]{ChenFan2006} Chen, X. and Fan, Y. (2006). Estimation and model selection of semiparametric copula-based multivariate dynamic models under copula misspecification. \textit{Journal of Econometrics}, 135, 125--154.
+\bibitem[Creal et~al.(2013)]{CKL2013} Creal, D., Koopman, S.~J. and Lucas, A. (2013). Generalized autoregressive score models with applications. \textit{Journal of Applied Econometrics}, 28, 777--795.
+\bibitem[Forbes and Rigobon(2002)]{ForbesRigobon2002} Forbes, K.~J. and Rigobon, R. (2002). No contagion, only interdependence: Measuring stock market comovements. \textit{Journal of Finance}, 57, 2223--2261.
+\bibitem[Genest et~al.(1995)]{GGR1995} Genest, C., Ghoudi, K. and Rivest, L.-P. (1995). A semiparametric estimation procedure of dependence parameters in multivariate families of distributions. \textit{Biometrika}, 82, 543--552.
+\bibitem[Genest et~al.(2009)]{GRB2009} Genest, C., R\'emillard, B. and Beaudoin, D. (2009). Goodness-of-fit tests for copulas: A review and a power study. \textit{Insurance: Mathematics and Economics}, 44, 199--213.
+\bibitem[Hurn et~al.(2020)]{Hurn2020} Hurn, S., Martin, V., Phillips, P.~C.~B. and Yu, J. (2020). \textit{Financial Econometric Modeling}. Oxford University Press.
+\bibitem[Joe and Xu(1996)]{JoeXu1996} Joe, H. and Xu, J.~J. (1996). The estimation method of inference functions for margins for multivariate models. Technical Report 166, Department of Statistics, University of British Columbia.
+\bibitem[Li(2000)]{Li2000} Li, D.~X. (2000). On default correlation: A copula function approach. \textit{Journal of Fixed Income}, 9, 43--54.
+\bibitem[Longin and Solnik(2001)]{LonginSolnik2001} Longin, F. and Solnik, B. (2001). Extreme correlation of international equity markets. \textit{Journal of Finance}, 56, 649--676.
+\bibitem[McNeil et~al.(2015)]{MFE2015} McNeil, A.~J., Frey, R. and Embrechts, P. (2015). \textit{Quantitative Risk Management}, revised ed. Princeton University Press.
+\bibitem[Morettin and Valls Pereira(2022)]{MorettinValls2022} Morettin, P.~A. and Valls Pereira, P.~L. (2022). \textit{Econometria Financeira}, 4th ed. São Paulo.
+\bibitem[Oh and Patton(2017)]{OhPatton2017} Oh, D.~H. and Patton, A.~J. (2017). Modeling dependence in high dimensions with factor copulas. \textit{Journal of Business \& Economic Statistics}, 35, 139--154.
+\bibitem[Patton(2006)]{Patton2006} Patton, A.~J. (2006). Modelling asymmetric exchange rate dependence. \textit{International Economic Review}, 47, 527--556.
+\bibitem[R\'emillard(2017)]{Remillard2017} R\'emillard, B. (2017). Goodness-of-fit tests for copulas of multivariate time series. \textit{Econometrics}, 5, 13.
+\bibitem[Sklar(1959)]{Sklar1959} Sklar, A. (1959). Fonctions de r\'epartition \`a $n$ dimensions et leurs marges. \textit{Publications de l'Institut de Statistique de l'Universit\'e de Paris}, 8, 229--231.
+\end{thebibliography}
+\end{document}

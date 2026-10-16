@@ -1,0 +1,390 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\input{preamble}
+\title{Lecture 1 --- Asset Returns}
+\subtitle{Stylized Facts, Predictability and Market Efficiency}
+
+\begin{document}
+\maketitle
+
+\begin{frame}{Roadmap}
+\tableofcontents
+\end{frame}
+
+% ==================================================================
+\section{Prices and returns}
+% ==================================================================
+\begin{frame}{Why returns and not prices?}
+\begin{itemize}
+  \item Prices $P_t$ are (close to) integrated processes: non-stationary, scale dependent.
+  \item Returns are \alert{scale-free} and, for most assets, \alert{stationary and ergodic}
+        --- the conditions under which time averages estimate population moments.
+  \item Investors care about the distribution of \emph{future wealth}, i.e.\ of returns.
+\end{itemize}
+\begin{block}{Notation}
+$P_t$ price at the close of day $t$; $D_t$ dividend paid in $(t-1,t]$; $p_t=\log P_t$.
+\end{block}
+\src{Morettin \& Valls Pereira (2022), Ch.~1; Hurn, Martin, Phillips \& Yu (2020), Ch.~1--2; Campbell, Lo \& MacKinlay (1997), Ch.~1.}
+\end{frame}
+
+\begin{frame}{Simple and log returns}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\textbf{Simple (net) return}
+\[R_t=\frac{P_t+D_t-P_{t-1}}{P_{t-1}}\]
+Gross return: $1+R_t$.\\[6pt]
+\textbf{Log (continuously compounded) return}
+\[r_t=\log(1+R_t)=\log(P_t+D_t)-p_{t-1}\]
+Without dividends: $r_t=p_t-p_{t-1}$.
+\column{0.5\textwidth}
+\begin{itemize}
+  \item $r_t\le R_t$ always; $r_t\approx R_t$ when $|R_t|$ is small.
+  \item $R_t\ge -1$ (limited liability) but $r_t\in\R$ --- convenient for normal-type models.
+  \item Simple returns: used by practitioners and for portfolios.
+  \item Log returns: used for time aggregation and modelling.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Aggregation: time vs.\ cross-section}
+\textbf{Time aggregation} ($k$ periods):
+\[1+R_t[k]=\prod_{j=0}^{k-1}(1+R_{t-j}),\qquad r_t[k]=\sum_{j=0}^{k-1}r_{t-j}.\]
+Log returns \alert{add up over time}: e.g.\ monthly $r_t[21]=r_t+\dots+r_{t-20}$; a CLT then
+suggests near-normality of long-horizon returns.\\[6pt]
+\textbf{Cross-sectional aggregation} (portfolio weights $w_i$, $\sum w_i=1$):
+\[R_{p,t}=\sum_{i=1}^N w_iR_{i,t},\qquad r_{p,t}=\log\Big(\sum_{i=1}^N w_ie^{r_{i,t}}\Big)\neq\sum_i w_ir_{i,t}.\]
+Simple returns \alert{add up across assets}. The approximation $r_{p,t}\approx\sum_i w_i r_{i,t}$ is
+adequate at daily frequency, poor at long horizons.
+\end{frame}
+
+\begin{frame}[shrink=8]{Excess returns and annualization}
+\begin{itemize}
+  \item Excess return over the risk-free rate $R^f_t$ (known at $t-1$):
+        $Z_t=R_t-R^f_t$, \quad $z_t=r_t-r^f_t$.
+  \item In Brazil: the CDI/Selic daily rate (BCB SGS series 11/12) is the usual $R^f$.
+  \item Annualized mean and volatility of log returns with $h$ periods per year:
+  \[\mu_{\text{ann}}=h\,\bar r,\qquad \sigma_{\text{ann}}=\sqrt h\,\hat\sigma\qquad(h=252\text{ daily, }12\text{ monthly}).\]
+  \item The $\sqrt h$ rule \alert{assumes serially uncorrelated returns} --- exactly what the
+        variance-ratio test examines.
+\end{itemize}
+\begin{exampleblock}{Example (Morettin \& Valls Pereira, Ex.~1.4)}
+IBOVESPA: $P_1=3580.80$, \dots, $R_2=-0.004608$, $r_2=-0.004619$; three-day log return
+$r_5[3]=r_5+r_4+r_3=\log(P_5/P_2)=0.1282$.
+\end{exampleblock}
+\end{frame}
+
+% ==================================================================
+\section{The distribution of returns}
+% ==================================================================
+\begin{frame}[shrink=8]{Moments}
+For a stationary return series with mean $\mu$ and variance $\sigma^2$:
+\[S=\frac{\E(r_t-\mu)^3}{\sigma^3},\qquad K=\frac{\E(r_t-\mu)^4}{\sigma^4}.\]
+\begin{itemize}
+  \item Normal: $S=0$, $K=3$. Excess kurtosis $K-3>0$: \alert{leptokurtic} (heavy tails, tall peak).
+  \item Under iid normality: $\sqrt T\,\hat S\dto N(0,6)$, $\sqrt T(\hat K-3)\dto N(0,24)$.
+  \item \textbf{Jarque--Bera}: $JB=T\big[\hat S^2/6+(\hat K-3)^2/24\big]\dto\chi^2_2$.
+\end{itemize}
+\begin{alertblock}{Caveat}
+These asymptotic variances assume iid data. With volatility clustering, use robust
+standard errors (e.g.\ Bai \& Ng, 2005) or bootstrap. Sample kurtosis requires finite
+8th moments to be well-behaved --- often doubtful for daily returns.
+\end{alertblock}
+\end{frame}
+
+\begin{frame}{Heavy-tailed alternatives}
+\begin{itemize}
+  \item \textbf{Student-$t$} with $\nu$ d.f.: $K=3+6/(\nu-4)$ for $\nu>4$. Typical daily $\hat\nu\in[3,8]$.
+  \item \textbf{Stable (Paretian) laws} (Mandelbrot, 1963; Fama, 1965): closed under addition but
+        infinite variance for $\alpha<2$ --- inconsistent with aggregational Gaussianity.
+  \item \textbf{Mixtures of normals}, and \alert{normal with time-varying variance}:
+        if $r_t=\sigma_tz_t$, $z_t\sim N(0,1)$, then
+        \[K=3\,\frac{\E(\sigma_t^4)}{[\E(\sigma_t^2)]^2}\ \ge 3.\]
+        Volatility clustering \emph{generates} unconditional fat tails.
+  \item \textbf{Tail index} $\alpha$: $\Pr(|r|>x)\sim Cx^{-\alpha}$; empirical $\alpha\approx3$--$5$
+        (``cubic law'') $\Rightarrow$ Lecture~6 (EVT).
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Visual diagnostics}
+\begin{columns}[T]
+\column{0.48\textwidth}
+\begin{itemize}
+  \item Histogram vs.\ fitted normal \alert{on a log scale} --- tails become visible.
+  \item Normal Q--Q plot: S-shape indicates heavy tails on both sides.
+  \item Kernel density of standardized returns vs.\ $t_\nu$.
+\end{itemize}
+\column{0.5\textwidth}
+\begin{tikzpicture}
+\begin{axis}[width=7cm,height=4.6cm,domain=-5:5,samples=200,ymode=log,ymin=1e-5,ymax=1,
+   xlabel={$z$},legend style={font=\tiny,at={(0.98,0.98)},anchor=north east},
+   tick label style={font=\tiny},label style={font=\scriptsize}]
+\addplot[fgvblue,thick]{exp(-x^2/2)/sqrt(2*pi)};
+\addlegendentry{$N(0,1)$}
+\addplot[fgvorange,thick]{0.5303*(1+x^2/2)^(-2.5)};
+\addlegendentry{$t_4$ (unit var.)}
+\end{axis}
+\end{tikzpicture}
+\end{columns}
+\end{frame}
+
+% ==================================================================
+\section{Stylized facts}
+% ==================================================================
+\begin{frame}[shrink=8]{Stylized facts of asset returns}
+\small
+\begin{enumerate}
+  \item \textbf{Absence of linear autocorrelation} (except at intraday horizons).
+  \item \textbf{Heavy tails}: excess kurtosis, tail index $\approx 3$--$5$.
+  \item \textbf{Gain/loss asymmetry}: large drawdowns, not equally large up-moves (negative skew for indices).
+  \item \textbf{Aggregational Gaussianity}: kurtosis falls as the horizon increases.
+  \item \textbf{Volatility clustering}: $\Corr(r_t^2,r_{t-k}^2)>0$ for many lags.
+  \item \textbf{Slow decay of ACF of $|r_t|$} (long memory in volatility; Taylor effect).
+  \item \textbf{Leverage effect}: $\Corr(r_t,\sigma^2_{t+k})<0$ --- bad news raises volatility.
+  \item \textbf{Volume--volatility correlation}.
+  \item \textbf{Comovement}: correlations rise in crises (Lectures 5 and 7).
+\end{enumerate}
+\src{Cont (2001), \textit{Quantitative Finance}; Morettin \& Valls Pereira (2022), Sec.~1.7; Taylor (1986).}
+\end{frame}
+
+\begin{frame}[shrink=8]{Uncorrelated but not independent}
+\keyidea{Returns are (nearly) a martingale difference sequence: $\E(r_t\mid\F_{t-1})\approx\mu$, but
+$\Var(r_t\mid\F_{t-1})=\sigma_t^2$ varies and is predictable.}
+\vspace{4pt}
+\begin{itemize}
+  \item ACF of $r_t$: inside the $\pm1.96/\sqrt T$ bands (beyond lag 1).
+  \item ACF of $r_t^2$ and $|r_t|$: positive, significant, slowly decaying for 100+ lags.
+  \item Linear ARMA models are inappropriate for the \emph{dependence}; we need
+        conditional-heteroskedasticity models (Time Series course, Lecture 6; here Lecture 5).
+\end{itemize}
+\begin{alertblock}{Testing correlation under heteroskedasticity}
+The usual bands and Ljung--Box test assume iid. Under GARCH they \alert{over-reject}.
+Use robust $\tilde\rho_k=\hat\rho_k\big/\sqrt{\tfrac1T\,\hat\gamma_{r^2}(k)/\hat\gamma(0)^2}$-type corrections
+(Diebold, 1986; Lobato, Nankervis \& Savin, 2001).
+\end{alertblock}
+\end{frame}
+
+% ==================================================================
+\section{Random walks and market efficiency}
+% ==================================================================
+\begin{frame}{The efficient markets hypothesis}
+\begin{block}{Fama (1970)}
+A market is efficient with respect to information set $\F_t$ if prices ``fully reflect''
+$\F_t$: no strategy based on $\F_t$ earns risk-adjusted profits.
+\end{block}
+\begin{itemize}
+  \item \textbf{Weak form}: $\F_t$ = past prices/returns.
+  \item \textbf{Semi-strong}: all public information (event studies --- Lecture 2).
+  \item \textbf{Strong}: including private information.
+\end{itemize}
+\begin{alertblock}{Joint hypothesis problem}
+Any test of efficiency is a joint test with a model of equilibrium expected returns.
+Predictability can reflect \emph{time-varying risk premia} rather than inefficiency.
+\end{alertblock}
+\end{frame}
+
+\begin{frame}{Three random-walk hypotheses (Campbell, Lo \& MacKinlay)}
+$p_t=\mu+p_{t-1}+\varepsilon_t$
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+ & Increments $\varepsilon_t$ & Implication \\
+\midrule
+RW1 & iid & no predictability of any function \\
+RW2 & independent, not identically distributed & allows unconditional heteroskedasticity \\
+RW3 & uncorrelated: $\Cov(\varepsilon_t,\varepsilon_{t-k})=0$ & allows $\Cov(\varepsilon_t^2,\varepsilon_{t-k}^2)\neq0$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item Volatility clustering rejects RW1 and RW2 --- but is \emph{consistent with} RW3.
+  \item The relevant hypothesis for weak-form efficiency is (close to) \alert{RW3},
+        or the martingale hypothesis $\E(r_t\mid\F_{t-1})=\mu$.
+  \item Tests must therefore be \alert{robust to conditional heteroskedasticity}.
+\end{itemize}
+\end{frame}
+
+% ==================================================================
+\section{Testing for serial correlation}
+% ==================================================================
+\begin{frame}{Portmanteau tests}
+\[Q_{LB}(m)=T(T+2)\sum_{k=1}^m\frac{\hat\rho_k^2}{T-k}\ \dto\ \chi^2_m\quad\text{under iid.}\]
+\begin{itemize}
+  \item Choice of $m$: $m\approx\log T$ has better power (Tsay, 2010).
+  \item Applied to $r_t^2$: McLeod--Li test for ARCH effects.
+  \item Robust version: replace $\hat\rho_k$ by $\tilde\rho_k$ (heteroskedasticity-consistent);
+        or use the Escanciano \& Lobato (2009) automatic portmanteau.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Variance ratio: intuition}
+Under RW3, variances grow linearly with the horizon:
+\[\Var(r_t[q])=q\Var(r_t)\quad\Rightarrow\quad VR(q)=\frac{\Var(r_t[q])}{q\Var(r_t)}=1.\]
+In general,
+\[VR(q)=1+2\sum_{k=1}^{q-1}\Big(1-\frac kq\Big)\rho_k.\]
+\begin{itemize}
+  \item $VR(q)>1$: positive autocorrelation (momentum, partial adjustment, non-synchronous trading).
+  \item $VR(q)<1$: negative autocorrelation (mean reversion, bid--ask bounce).
+  \item A \alert{weighted sum} of autocorrelations with declining weights --- more power against
+        persistent alternatives than individual $\hat\rho_k$.
+\end{itemize}
+\end{frame}
+
+\begin{frame}[shrink=18]{Lo--MacKinlay (1988) test}
+With $nq+1$ log prices, $\hat\mu=(p_{nq}-p_0)/nq$:
+\[\hat\sigma^2_a=\tfrac1{nq-1}\sum_{t}(r_t-\hat\mu)^2,\qquad
+\hat\sigma^2_c(q)=\tfrac1m\sum_{t=q}^{nq}(p_t-p_{t-q}-q\hat\mu)^2,\]
+$m=q(nq-q+1)(1-q/nq)$, and $\widehat{VR}(q)=\hat\sigma^2_c(q)/\hat\sigma^2_a$.
+\begin{columns}[T]
+\column{0.5\textwidth}
+\textbf{Homoskedastic (RW1)}
+\[z(q)=\frac{\widehat{VR}(q)-1}{\sqrt{\phi(q)}}\dto N(0,1)\]
+\[\phi(q)=\frac{2(2q-1)(q-1)}{3q(nq)}\]
+\column{0.5\textwidth}
+\textbf{Heteroskedasticity-robust (RW3)}
+\[z^*(q)=\frac{\widehat{VR}(q)-1}{\sqrt{\hat\theta(q)}}\dto N(0,1)\]
+\[\hat\theta(q)=\sum_{j=1}^{q-1}\Big[\tfrac{2(q-j)}{q}\Big]^2\hat\delta(j)\]
+\end{columns}
+\vspace{2pt}
+$\hat\delta(j)=\dfrac{\sum_t(r_t-\hat\mu)^2(r_{t-j}-\hat\mu)^2}{\big[\sum_t(r_t-\hat\mu)^2\big]^2}$.\quad
+Joint test over several $q$: Chow \& Denning (1993) $\max_q|z^*(q)|$ with SMM critical values.
+\end{frame}
+
+\begin{frame}{What do we typically find?}
+\begin{itemize}
+  \item Lo \& MacKinlay (1988): weekly US size portfolios, $VR(q)>1$ and significant
+        --- driven by small stocks and cross-autocorrelations (lead--lag).
+  \item Individual stocks: $VR$ slightly below 1 (bid--ask bounce, reversal).
+  \item Emerging markets (incl.\ Brazil) in the 1990s: stronger positive autocorrelation, declining
+        over time --- ``adaptive markets'' (Lo, 2004).
+  \item Long horizons (3--5 years): $VR<1$, mean reversion (Poterba \& Summers, 1988), but small-sample
+        power is poor and results are fragile.
+\end{itemize}
+\begin{alertblock}{Spurious autocorrelation}
+Non-synchronous trading in index constituents induces positive autocorrelation in index
+returns even if each stock follows a random walk (Lo \& MacKinlay, 1990).
+\end{alertblock}
+\end{frame}
+
+% ==================================================================
+\section{Return predictability}
+% ==================================================================
+\begin{frame}{Predictive regressions}
+\[r_{t+1}=\alpha+\beta x_t+u_{t+1},\qquad x_{t+1}=\theta+\rho x_t+v_{t+1}\]
+\begin{itemize}
+  \item $x_t$: dividend--price ratio, earnings yield, term spread, default spread, inflation,
+        variance risk premium, \dots
+  \item The predictors are \alert{highly persistent} ($\rho\approx0.98$--$0.99$ monthly) and
+        their innovations are \alert{strongly correlated} with returns
+        ($\Corr(u,v)\approx-0.9$ for $dp$).
+  \item OLS is consistent but \alert{biased in finite samples}; $t$-statistics are not $N(0,1)$.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Why dividend yields? Campbell--Shiller decomposition}
+Log-linearizing $R_{t+1}=(P_{t+1}+D_{t+1})/P_t$ around the mean $dp$ ratio, with
+$\kappa\approx 0.96$ (annual):
+\[dp_t\approx \text{const}+\E_t\sum_{j=0}^\infty\kappa^j\big(r_{t+1+j}-\Delta d_{t+1+j}\big).\]
+\begin{itemize}
+  \item A high dividend yield must forecast \alert{high future returns} or \alert{low dividend growth}
+        (or an explosive bubble).
+  \item Variance decomposition: $\Var(dp)=\Cov(dp,\sum\kappa^j r)-\Cov(dp,\sum\kappa^j\Delta d)$;
+        in US data most variation is about returns (Cochrane, 2008).
+  \item VAR implementation of present-value models: Campbell \& Shiller (1988); Wang (2009), Ch.~8.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Stambaugh (1999) bias}
+With $\varepsilon$ normal and $(u,v)$ correlated, $u_{t+1}=\gamma v_{t+1}+e_{t+1}$, $\gamma=\sigma_{uv}/\sigma_v^2$:
+\[\E(\hat\beta-\beta)=\gamma\,\E(\hat\rho-\rho)\approx-\gamma\,\frac{1+3\rho}{T}.\]
+\begin{itemize}
+  \item For $dp$: $\gamma<0$ and $\hat\rho$ biased downward $\Rightarrow$ $\hat\beta$ \alert{biased upward}.
+  \item Bias-corrected estimator: $\hat\beta^{c}=\hat\beta+\hat\gamma\,(1+3\hat\rho)/T$.
+  \item Inference: Lewellen (2004) conditioning on $\rho\le1$; Campbell \& Yogo (2006)
+        Bonferroni $Q$-test; IVX (Kostakis, Magdalinos \& Stamatogiannis, 2015).
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Long-horizon regressions}
+\[r_{t+1}+\dots+r_{t+k}=\alpha_k+\beta_kx_t+u_{t+k}\]
+\begin{itemize}
+  \item $\beta_k$ and $R^2_k$ grow with $k$ when $x_t$ is persistent: $\beta_k\approx\beta(1-\rho^k)/(1-\rho)$.
+  \item Overlapping observations $\Rightarrow$ MA($k-1$) errors: use Newey--West with $\ge k$ lags or
+        Hodrick (1992) standard errors.
+  \item Long-horizon evidence is largely \alert{implied by} short-horizon coefficients plus persistence
+        --- not independent evidence (Boudoukh, Richardson \& Whitelaw, 2008).
+\end{itemize}
+\end{frame}
+
+\begin{frame}[shrink=8]{Out-of-sample evaluation}
+Recursive (expanding-window) forecasts $\hat r_{t+1}$ vs.\ historical mean $\bar r_t$:
+\[R^2_{OS}=1-\frac{\sum_t(r_{t+1}-\hat r_{t+1})^2}{\sum_t(r_{t+1}-\bar r_t)^2}.\]
+\begin{itemize}
+  \item Goyal \& Welch (2008): most predictors have $R^2_{OS}<0$ --- in-sample predictability is
+        unstable and does not beat the mean.
+  \item Campbell \& Thompson (2008): impose sign restrictions (non-negative premium, correct sign of
+        $\beta$) $\Rightarrow$ small but positive $R^2_{OS}$; even $R^2_{OS}=0.5\%$ monthly is
+        economically meaningful: proportional gain in expected portfolio return $\approx R^2_{OS}/S^2$ ($S$ = Sharpe ratio).
+  \item \textbf{Clark \& West (2007)} test for nested models: regress
+        $\hat f_{t+1}=(r_{t+1}-\bar r_t)^2-\big[(r_{t+1}-\hat r_{t+1})^2-(\bar r_t-\hat r_{t+1})^2\big]$
+        on a constant; one-sided $t$-test.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Economic value}
+A mean--variance investor with risk aversion $\gamma$ allocates
+\[w_t=\frac{1}{\gamma}\,\frac{\hat r_{t+1}}{\hat\sigma^2_{t+1}}\]
+to equities. Compare the \alert{certainty-equivalent return}
+\[CER=\bar R_p-\tfrac{\gamma}{2}\hat\sigma^2_p\]
+of the predictive strategy with that of the historical-mean strategy.
+\begin{itemize}
+  \item Statistical and economic significance can disagree (Leitch \& Tanner, 1991).
+  \item Volatility timing alone generates value (Fleming, Kirby \& Ostdiek, 2001).
+  \item Lecture 9 extends this framework to many predictors and machine learning.
+\end{itemize}
+\end{frame}
+
+
+\begin{frame}{Explosive prices: testing for bubbles}
+Rational bubble: $P_t=P_t^{f}+B_t$ with $\E_t B_{t+1}=(1+R)B_t$ --- prices become \alert{explosive}.
+\[\Delta p_t=\mu+\delta p_{t-1}+\textstyle\sum_{j=1}^k\phi_j\Delta p_{t-j}+\varepsilon_t,\qquad H_0:\delta=0\ \text{vs}\ H_1:\delta>0\ (\text{right tail}).\]
+\begin{itemize}
+  \item \textbf{PWY (Phillips, Wu \& Yu, 2011)}: forward-recursive ADF, $\sup_{r\in[r_0,1]}ADF_r$; date-stamping
+        the origination/collapse when $ADF_r$ crosses its critical value (NASDAQ 1995--2000).
+  \item \textbf{GSADF (Phillips, Shi \& Yu, 2015)}: double-recursive windows, detects multiple bubbles.
+  \item Applied to $p_t$ and $d_t$: explosive prices with non-explosive dividends $\Rightarrow$ evidence against
+        the present-value model.
+\end{itemize}
+\src{Hurn, Martin, Phillips \& Yu (2020), Ch.~5.}
+\end{frame}
+
+% ==================================================================
+\section{Summary}
+% ==================================================================
+\begin{frame}{Summary}
+\begin{itemize}
+  \item Log returns aggregate over time; simple returns aggregate across assets.
+  \item Returns: heavy tails, weak linear dependence, strong volatility dependence, leverage.
+  \item Weak-form efficiency $\approx$ martingale / RW3 $\Rightarrow$ use heteroskedasticity-robust tests
+        (variance ratio $z^*$, robust portmanteau).
+  \item Predictive regressions with persistent predictors suffer Stambaugh bias; long-horizon $R^2$
+        are mechanically large; out-of-sample evidence is weak but economically non-trivial.
+\end{itemize}
+\textbf{Tutorial 1}: stylized facts of IBOVESPA, variance ratios, dividend-yield regressions.
+\end{frame}
+
+\begin{frame}[shrink=8]{Readings}
+\footnotesize
+\begin{itemize}
+  \item Campbell, Lo \& MacKinlay (1997), Ch.~1--2 and 7.
+  \item Morettin \& Valls Pereira (2022), \textit{Econometria Financeira}, Ch.~1.
+  \item Wang (2009), \textit{Financial Econometrics}, Ch.~1--2 and 8.
+  \item Hurn, Martin, Phillips \& Yu (2020), \textit{Financial Econometric Modeling}, Ch.~1, 2, 5 and 7.
+  \item Cont, R. (2001). Empirical properties of asset returns: stylized facts and statistical issues. \textit{Quantitative Finance} 1, 223--236.
+  \item Lo, A. \& MacKinlay, A. C. (1988). Stock market prices do not follow random walks. \textit{RFS} 1, 41--66.
+  \item Stambaugh, R. (1999). Predictive regressions. \textit{JFE} 54, 375--421.
+  \item Campbell, J. \& Thompson, S. (2008). Predicting excess stock returns out of sample. \textit{RFS} 21, 1509--1531.
+  \item Goyal, A. \& Welch, I. (2008). A comprehensive look at the empirical performance of equity premium prediction. \textit{RFS} 21, 1455--1508.
+  \item Clark, T. \& West, K. (2007). Approximately normal tests for equal predictive accuracy in nested models. \textit{J.\ Econometrics} 138, 291--311.
+\end{itemize}
+\end{frame}
+
+\end{document}

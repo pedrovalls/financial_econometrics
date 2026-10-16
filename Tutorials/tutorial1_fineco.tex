@@ -1,0 +1,164 @@
+\documentclass[11pt]{article}
+\input{notes_preamble}
+\begin{document}
+\coursetitle{Tutorial 1}{Is the Brazilian Equity Market Predictable?}{Stylized facts, variance ratios and dividend-yield regressions}
+
+\begin{keybox}[Learning goals]
+\begin{enumerate}
+\item Document the stylized facts of IBOVESPA returns and relate them to the models of the course.
+\item Test the random-walk hypothesis with heteroskedasticity-robust variance ratios.
+\item Estimate a predictive regression, correct it for Stambaugh bias and evaluate it out of sample.
+\end{enumerate}
+\end{keybox}
+
+\section*{Data and code}
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+Series & Source \\
+\midrule
+IBOVESPA daily close, 2000--today & Yahoo Finance, ticker \texttt{\^{}BVSP} \\
+S\&P 500 monthly index, dividends (D12), T-bill rate & Goyal--Welch predictor data, \url{https://sites.google.com/view/agoyal145}; save as \texttt{Code/data/PredictorData.xlsx} \\
+CDI daily rate (optional extension) & BCB SGS series 12 \\
+\bottomrule
+\end{tabularx}
+
+\medskip
+The script \texttt{Code/tutorial1.py} implements every step. Run \texttt{python tutorial1.py}
+for real data, or \texttt{python tutorial1.py --simulate} to check the pipeline offline with
+synthetic GJR-GARCH-$t$ data. Tables are written to \texttt{Code/output/} as CSV and \LaTeX.
+Shared helpers (downloads, simulators) are in \texttt{Code/fe\_utils.py}.
+
+\medskip\noindent\textbf{R version.} \texttt{Code/R/tutorial1.R} reproduces every step with the same options (\texttt{Rscript tutorial1.R} or \texttt{Rscript tutorial1.R --simulate}); the code listings below are in Python.
+
+\section{Part A --- Stylized facts of IBOVESPA returns}
+
+\begin{lstlisting}
+import fe_utils as fu
+px = fu.get_prices("^BVSP", start="2000-01-01")["^BVSP"]
+r  = fu.log_returns(px.to_frame())["^BVSP"]          # daily log returns in %
+rw = r.resample("W-FRI").sum()                        # weekly  (log returns add up)
+rm = r.resample("ME").sum()                           # monthly
+\end{lstlisting}
+
+\begin{taskbox}[Task A1 --- Descriptive statistics]
+Compute mean, standard deviation, skewness, excess kurtosis, minimum, maximum and the Jarque--Bera
+statistic for daily, weekly and monthly returns (function \texttt{describe}).
+\begin{enumerate}[label=(\alph*)]
+\item Annualize the daily mean and volatility. Is $\sqrt{252}\,\hat\sigma_{\text{daily}}$ close to
+$\sqrt{12}\,\hat\sigma_{\text{monthly}}$? What would a large discrepancy indicate?
+\item How does excess kurtosis change with the horizon? Which stylized fact does this illustrate?
+\item Why should the Jarque--Bera $p$-values be interpreted with caution for daily data?
+\end{enumerate}
+\end{taskbox}
+
+\begin{taskbox}[Task A2 --- Linear and non-linear dependence]
+Compute Ljung--Box statistics at lags 5, 10 and 20 for $r_t$, $r_t^2$ and $|r_t|$, and plot the
+sample ACF of $r_t$ and $|r_t|$ up to lag 50.
+\begin{enumerate}[label=(\alph*)]
+\item Is there evidence of linear autocorrelation? Recompute the test for $r_t$ with the robust
+correction $\hat\rho_k^2/\hat\tau_k$, where $\hat\tau_k=\frac{\sum_t(r_t-\bar r)^2(r_{t-k}-\bar r)^2/T}{\hat\gamma_0^2}$.
+Does the conclusion change?
+\item Compare the decay of the ACF of $|r_t|$ with that of a stationary AR(1).
+\end{enumerate}
+\end{taskbox}
+
+\begin{taskbox}[Task A3 --- Leverage and tails]
+\begin{enumerate}[label=(\alph*)]
+\item Compute $\Corr(r_t,|r_{t+k}|)$ for $k=0,\dots,10$. Interpret the sign.
+\item Produce a normal Q--Q plot and a histogram of standardized returns on a log scale.
+Identify the five largest negative returns and date them. Which events are they?
+\end{enumerate}
+\end{taskbox}
+
+\section{Part B --- Variance-ratio tests}
+
+The function below implements the \citet{LoMacKinlay1988} statistics with overlapping $q$-period
+returns, the homoskedastic $z(q)$ and the heteroskedasticity-robust $z^*(q)$.
+\begin{lstlisting}
+def variance_ratio(x, q):
+    x = np.asarray(x, float); nq = len(x); mu = x.mean()
+    s2a = np.sum((x - mu)**2) / (nq - 1)
+    xq  = np.convolve(x, np.ones(q), "valid")          # overlapping q-sums
+    m   = q * (nq - q + 1) * (1 - q / nq)
+    vr  = np.sum((xq - q * mu)**2) / m / s2a
+    phi = 2 * (2*q - 1) * (q - 1) / (3 * q * nq)
+    e2  = (x - mu)**2
+    delta = np.array([np.sum(e2[j:] * e2[:-j]) / np.sum(e2)**2 for j in range(1, q)])
+    theta = np.sum((2 * (q - np.arange(1, q)) / q)**2 * delta)
+    return vr, (vr - 1) / np.sqrt(phi), (vr - 1) / np.sqrt(theta)
+\end{lstlisting}
+
+\begin{taskbox}[Task B1]
+Compute $\widehat{VR}(q)$, $z(q)$ and $z^*(q)$ for $q\in\{2,4,8,16\}$ using daily and weekly returns.
+\begin{enumerate}[label=(\alph*)]
+\item Do $z$ and $z^*$ lead to the same conclusions? Explain the difference using the stylized facts of Part A.
+\item Use the Chow--Denning statistic $\max_q|z^*(q)|$; the 5\% critical value of the SMM distribution
+with 4 horizons and infinite d.f.\ is approximately 2.49. Do you reject RW3?
+\item Repeat for the sub-samples 2000--2007, 2008--2015 and 2016--today. Is predictability declining
+over time, as the adaptive markets hypothesis suggests?
+\item \emph{Monte Carlo check.} Simulate 1{,}000 iid $N(0,1)$ samples of the same size and
+record the rejection frequency of $|z^*(2)|>1.96$. Then repeat with GARCH data
+(\texttt{fu.simulate\_garch\_t}). Which statistic has correct size in each case?
+\end{enumerate}
+\end{taskbox}
+
+\section{Part C --- Dividend-yield predictive regressions}
+
+Brazilian dividend-yield series with a long history are not freely available, so we use the
+Goyal--Welch monthly US data (1927--today), the reference data set of the predictability
+literature. Define the log equity premium $r_{t+1}=\log\big((P_{t+1}+D_{t+1}/12)/P_t\big)-\log(1+R^f_{t+1})$
+and the predictor $dp_t=\log D12_t-\log P_t$.
+
+\begin{taskbox}[Task C1 --- In-sample estimation]
+\begin{enumerate}[label=(\alph*)]
+\item Estimate $r_{t+1}=\alpha+\beta\,dp_t+u_{t+1}$ by OLS with Newey--West (12 lags) standard errors.
+\item Fit an AR(1) to $dp_t$ and compute $\hat\rho$ and $\Corr(\hat u,\hat v)$.
+\item Compute the Stambaugh bias $-\hat\gamma(1+3\hat\rho)/T$ and the bias-corrected slope. How much of the
+estimated slope survives?
+\item Estimate long-horizon regressions for $k=12,24,60$ months. How do $\hat\beta_k$ and $R^2_k$ grow?
+Compare $\hat\beta_k$ with $\hat\beta(1-\hat\rho^k)/(1-\hat\rho)$.
+\end{enumerate}
+\end{taskbox}
+
+\begin{lstlisting}
+# recursive out-of-sample exercise (expanding window, 20-year burn-in)
+for t in range(t0, T):
+    b_t = np.linalg.lstsq(X[:t], y[:t], rcond=None)[0]
+    fc_m.append(X[t] @ b_t)            # predictive model
+    fc_h.append(y[:t].mean())          # historical mean
+r2_os = 1 - np.sum((yy - fc_m)**2) / np.sum((yy - fc_h)**2)
+f_cw  = (yy - fc_h)**2 - ((yy - fc_m)**2 - (fc_h - fc_m)**2)   # Clark-West
+\end{lstlisting}
+
+\begin{taskbox}[Task C2 --- Out-of-sample evaluation]
+\begin{enumerate}[label=(\alph*)]
+\item Compute $R^2_{OS}$ with and without the Campbell--Thompson restriction (truncate negative forecasts at zero).
+\item Perform the Clark--West test. Why is the Diebold--Mariano test inappropriate here?
+\item Plot the cumulative difference in squared errors $\sum_{s\le t}(e^2_{h,s}-e^2_{m,s})$
+(as in \citealp{GoyalWelch2008}). In which periods does the predictor help?
+\item For $\gamma=3$ and a 5-year rolling variance estimate, compute the certainty-equivalent return of
+the predictive and the historical-mean strategies.
+\end{enumerate}
+\end{taskbox}
+
+\section*{What to look for}
+\begin{itemize}
+\item Daily IBOVESPA returns should show strong rejection of normality, kurtosis that falls with the
+horizon, negligible linear autocorrelation but large Ljung--Box statistics for $r^2$ and $|r|$, and a
+negative leverage correlation.
+\item Robust $z^*$ statistics are smaller in absolute value than $z$; much of the apparent
+``predictability'' found with $z$ disappears once heteroskedasticity is accounted for.
+\item The in-sample $dp$ slope is positive with a modest $t$-statistic; a non-trivial share is
+Stambaugh bias; $R^2_{OS}$ is typically close to zero or negative unless restrictions are imposed.
+\end{itemize}
+
+\section*{Extension (optional)}
+Using the CDI (BCB SGS 12) as the risk-free rate, build monthly IBOVESPA excess returns and test
+whether the lagged Selic level, the lagged change in the Selic target (SGS 432) or the lagged
+12-month return predict them, applying the same in-sample and out-of-sample tools.
+
+\begin{thebibliography}{9}\small
+\bibitem[Goyal and Welch(2008)]{GoyalWelch2008} Goyal, A. and Welch, I. (2008). A comprehensive look at the empirical performance of equity premium prediction. \textit{Review of Financial Studies}, 21, 1455--1508.
+\bibitem[Lo and MacKinlay(1988)]{LoMacKinlay1988} Lo, A.~W. and MacKinlay, A.~C. (1988). Stock market prices do not follow random walks. \textit{Review of Financial Studies}, 1, 41--66.
+\end{thebibliography}
+\end{document}

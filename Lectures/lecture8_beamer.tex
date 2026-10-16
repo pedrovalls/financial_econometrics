@@ -1,0 +1,189 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\input{preamble}
+\title{Lecture 8 --- The Term Structure of Interest Rates}
+\subtitle{Nelson--Siegel and Dynamic Factor Models}
+
+\begin{document}
+\maketitle
+
+\begin{frame}{Roadmap}
+\tableofcontents
+\end{frame}
+
+% ==================================================================
+\section{Basic concepts}
+% ==================================================================
+\begin{frame}[shrink=5]{Prices, yields and forwards}
+Zero-coupon bond paying 1 at $t+\tau$, price $P_t(\tau)$:
+\[y_t(\tau)=-\frac{\log P_t(\tau)}{\tau},\qquad f_t(\tau)=-\frac{\partial\log P_t(\tau)}{\partial\tau},\qquad
+y_t(\tau)=\frac1\tau\int_0^\tau f_t(s)\,ds.\]
+\begin{itemize}
+  \item Yield curve: $\tau\mapsto y_t(\tau)$; observed only for some maturities and usually from \emph{coupon} bonds.
+  \item Brazil: pre-fixed curve from DI1 futures and LTN/NTN-F bonds; ANBIMA's ETTJ (zero curve, fitted with the
+        Svensson model); vertices in business days ($\tau=$ du/252).
+  \item US: constant-maturity Treasury yields (FRED), G\"urkaynak--Sack--Wright zero curve.
+\end{itemize}
+\src{Diebold \& Rudebusch (2013); Hurn, Martin, Phillips \& Yu (2020), Ch.~1 and 12; Wang (2009), Ch.~9.}
+\end{frame}
+
+\begin{frame}{Stylized facts of yields}
+\begin{enumerate}
+  \item The average curve is upward sloping and concave.
+  \item Curves take many shapes: upward, inverted, humped.
+  \item Yields are highly persistent (near unit root); spreads are less persistent.
+  \item Short rates are more volatile than long rates.
+  \item Long rates are more persistent than short rates.
+  \item \alert{Three factors} explain $>99\%$ of the variation: level, slope, curvature (Litterman \& Scheinkman, 1991).
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Bootstrapping and smoothing}
+\begin{itemize}
+  \item \textbf{Bootstrapping}: from coupon bond prices, solve sequentially for discount factors
+        $P(\tau_1),P(\tau_2),\dots$; interpolate between nodes (linear in yields, flat forwards, cubic splines).
+  \item \textbf{Smoothing}: fit a parametric/spline discount function to all bonds by (weighted) least squares on prices or yields:
+        McCulloch (1971) splines; Fama--Bliss (1987) unsmoothed forwards; Nelson--Siegel--Svensson.
+  \item Trade-off: exact fit (noisy forwards) vs.\ smooth curves (pricing errors).
+\end{itemize}
+\end{frame}
+
+% ==================================================================
+\section{Nelson--Siegel}
+% ==================================================================
+\begin{frame}[shrink=5]{The Nelson--Siegel curve (1987)}
+\[y(\tau)=\beta_1+\beta_2\Big(\frac{1-e^{-\lambda\tau}}{\lambda\tau}\Big)+\beta_3\Big(\frac{1-e^{-\lambda\tau}}{\lambda\tau}-e^{-\lambda\tau}\Big).\]
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{itemize}\small
+  \item $\beta_1$: \alert{level} (loading 1); $y(\infty)=\beta_1$.
+  \item $\beta_2$: \alert{slope} (loading $1\to0$); $y(0)=\beta_1+\beta_2$.
+  \item $\beta_3$: \alert{curvature} (loading $0\to\max\to0$).
+  \item $\lambda$: decay; Diebold--Li fix $\lambda=0.0609$ ($\tau$ in months) so that curvature peaks at 30 months.
+  \item Svensson (1994): second hump term with $\lambda_2$ (ANBIMA, many central banks).
+\end{itemize}
+\column{0.48\textwidth}
+\begin{tikzpicture}
+\begin{axis}[width=6.6cm,height=4.8cm,domain=1:120,samples=120,xlabel={$\tau$ (months)},ymin=0,ymax=1.05,
+   legend style={font=\tiny,at={(0.98,0.6)},anchor=east},tick label style={font=\tiny},label style={font=\scriptsize}]
+\addplot[fgvnavy,thick]{1};\addlegendentry{level}
+\addplot[fgvorange,thick]{(1-exp(-0.0609*x))/(0.0609*x)};\addlegendentry{slope}
+\addplot[fgvblue,thick]{(1-exp(-0.0609*x))/(0.0609*x)-exp(-0.0609*x)};\addlegendentry{curvature}
+\end{axis}
+\end{tikzpicture}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Estimation of a single curve}
+\begin{itemize}
+  \item Given $\lambda$, the curve is \alert{linear} in $\bb\beta$: OLS across maturities each day.
+  \item Joint estimation of $\lambda$ (and $\lambda_2$ in NSS) is non-linear; the NSS surface is flat in some directions
+        $\Rightarrow$ unstable $\hat\beta_3,\hat\beta_4$ (collinear loadings when $\lambda_1\approx\lambda_2$).
+  \item Fit in yields or in prices (duration-weighted errors).
+  \item Constraints: $\beta_1>0$, $\beta_1+\beta_2>0$, $\lambda>0$.
+\end{itemize}
+\end{frame}
+
+% ==================================================================
+\section{Dynamic Nelson--Siegel}
+% ==================================================================
+\begin{frame}{Diebold \& Li (2006): two-step approach}
+\[y_t(\tau)=L_t+S_t\Big(\frac{1-e^{-\lambda\tau}}{\lambda\tau}\Big)+C_t\Big(\frac{1-e^{-\lambda\tau}}{\lambda\tau}-e^{-\lambda\tau}\Big)+\varepsilon_t(\tau).\]
+\begin{enumerate}
+  \item For each $t$: cross-sectional OLS $\Rightarrow(\hat L_t,\hat S_t,\hat C_t)$.
+  \item Model the factors: AR(1) or VAR(1); forecast $\hat{\bb f}_{t+h|t}$ and $\hat y_{t+h|t}(\tau)=\bb\Lambda(\tau)'\hat{\bb f}_{t+h|t}$.
+\end{enumerate}
+\begin{itemize}
+  \item $\hat L_t\approx$ long yield, $-\hat S_t\approx$ 10y--3m spread, $\hat C_t\approx2y_{2y}-y_{3m}-y_{10y}$.
+  \item US 1985--2000: AR(1)-DNS beats the random walk at 6- and 12-month horizons; at 1 month, hard to beat RW.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{State-space DNS (Diebold, Rudebusch \& Aruoba, 2006)}
+\begin{align*}
+\bb y_t&=\bb\Lambda(\lambda)\bb f_t+\bb\varepsilon_t, &\bb\varepsilon_t&\sim N(\bb0,\bb H),\\
+\bb f_t-\bb\mu&=\bb A(\bb f_{t-1}-\bb\mu)+\bb\eta_t, &\bb\eta_t&\sim N(\bb0,\bb Q).
+\end{align*}
+\begin{itemize}
+  \item One-step ML via the \alert{Kalman filter} (prediction--update recursions; Time Series course, Lecture 5).
+  \item Accounts for estimation error in the factors; estimates $\lambda$ jointly; smoothed factors.
+  \item Macro-finance extension: add inflation, activity, policy rate to $\bb f_t$ --- yields-macro interactions
+        (DRA, 2006).
+  \item Hurn et al., Ch.~12: factor extraction by Kalman filter and the Diebold--Li model for US yields.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Kalman filter recap}
+For $\bb y_t=\bb Z\bb\alpha_t+\bb\varepsilon_t$, $\bb\alpha_t=\bb c+\bb T\bb\alpha_{t-1}+\bb\eta_t$:
+\begin{align*}
+\text{predict:}\quad&\bb a_{t|t-1}=\bb c+\bb T\bb a_{t-1},\quad \bb P_{t|t-1}=\bb T\bb P_{t-1}\bb T'+\bb Q\\
+\text{innovation:}\quad&\bb v_t=\bb y_t-\bb Z\bb a_{t|t-1},\quad \bb F_t=\bb Z\bb P_{t|t-1}\bb Z'+\bb H\\
+\text{update:}\quad&\bb K_t=\bb P_{t|t-1}\bb Z'\bb F_t^{-1},\quad \bb a_t=\bb a_{t|t-1}+\bb K_t\bb v_t,\quad \bb P_t=(\bb I-\bb K_t\bb Z)\bb P_{t|t-1}
+\end{align*}
+\[\log L=-\tfrac12\sum_t\big(N\log2\pi+\log|\bb F_t|+\bb v_t'\bb F_t^{-1}\bb v_t\big).\]
+Missing maturities: drop rows of $\bb Z$ --- natural handling of unbalanced curves.
+\end{frame}
+
+\begin{frame}{Arbitrage-free Nelson--Siegel}
+\begin{itemize}
+  \item DNS is \alert{not} arbitrage-free: factor dynamics and loadings are not linked by pricing.
+  \item Affine term structure models (Duffie \& Kan, 1996; Dai \& Singleton, 2000): $r_t=\delta_0+\bb\delta_1'\bb X_t$,
+        $\bb X_t$ affine under $\mathbb Q$ $\Rightarrow$ $y_t(\tau)=a(\tau)+\bb b(\tau)'\bb X_t$ from Riccati ODEs.
+  \item Christensen, Diebold \& Rudebusch (2011): AFNS --- NS loadings plus a yield-adjustment term $-C(\tau)/\tau$;
+        tractable and arbitrage-free.
+  \item Joslin, Singleton \& Zhu (2011): affine models estimated with yield portfolios (PCs) as factors.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Short-rate models and the Vasicek example}
+\[dr_t=\kappa(\theta-r_t)dt+\sigma dW_t\quad\Rightarrow\quad r_{t+\Delta}\mid r_t\sim N\big(\theta+(r_t-\theta)e^{-\kappa\Delta},\ \tfrac{\sigma^2}{2\kappa}(1-e^{-2\kappa\Delta})\big).\]
+\begin{itemize}
+  \item Exact ML from the transition density (Hurn et al., Ch.~10: Eurodollar rates).
+  \item Yields affine in $r_t$; one factor $\Rightarrow$ perfectly correlated yields --- too restrictive.
+  \item CIR: $\sigma\sqrt{r_t}$; non-central $\chi^2$ transition; positive rates.
+\end{itemize}
+\end{frame}
+
+% ==================================================================
+\section{Expectations hypothesis and term premia}
+% ==================================================================
+\begin{frame}[shrink=8]{Expectations hypothesis}
+\[y_t(n)=\frac1n\sum_{j=0}^{n-1}\E_ty_{t+j}(1)+\text{TP}_t(n).\]
+\begin{itemize}
+  \item EH: term premium constant. Campbell--Shiller (1991) regressions:
+        \[y_{t+1}(n-1)-y_t(n)=a+b\,\frac{y_t(n)-y_t(1)}{n-1}+u_{t+1},\qquad H_0:b=1.\]
+        US: $\hat b<0$ at long maturities $\Rightarrow$ EH rejected.
+  \item Fama--Bliss (1987): forward-spot spreads forecast excess bond returns; Cochrane--Piazzesi (2005) factor.
+  \item Term premium estimates: ACM (Adrian, Crump \& Moench, 2013), Kim--Wright.
+  \item Cointegration: yields $I(1)$, spreads $I(0)$ --- Time Series course, Lecture 4; Hurn et al., Ch.~6.
+\end{itemize}
+\end{frame}
+
+% ==================================================================
+\section{Summary}
+% ==================================================================
+\begin{frame}{Summary}
+\begin{itemize}
+  \item Three factors (level, slope, curvature) summarize the curve; PCA and NS give nearly identical factors.
+  \item Diebold--Li two-step DNS: simple and competitive for forecasting at 6--12 months.
+  \item State-space DNS estimated with the Kalman filter; AFNS adds no-arbitrage.
+  \item Brazil: ANBIMA NSS curve; DI futures; high and volatile rates make slope and curvature very active.
+\end{itemize}
+\textbf{Tutorial 8}: PCA and DNS for US yields, Kalman filter, NSS for the Brazilian pre-fixed curve.
+\end{frame}
+
+\begin{frame}[shrink=10]{Readings}
+\footnotesize
+\begin{itemize}
+  \item Diebold, F. \& Rudebusch, G. (2013). \textit{Yield Curve Modeling and Forecasting}. Princeton University Press.
+  \item Hurn, Martin, Phillips \& Yu (2020), Ch.~10, 12; Wang (2009), Ch.~9 (state space).
+  \item Nelson, C. \& Siegel, A. (1987). Parsimonious modeling of yield curves. \textit{J.\ Business} 60, 473--489.
+  \item Svensson, L. (1994). Estimating and interpreting forward interest rates: Sweden 1992--1994. NBER WP 4871.
+  \item Diebold, F. \& Li, C. (2006). Forecasting the term structure of government bond yields. \textit{J.\ Econometrics} 130, 337--364.
+  \item Diebold, F., Rudebusch, G. \& Aruoba, S. (2006). The macroeconomy and the yield curve. \textit{J.\ Econometrics} 131, 309--338.
+  \item Christensen, J., Diebold, F. \& Rudebusch, G. (2011). The affine arbitrage-free class of Nelson--Siegel term structure models. \textit{J.\ Econometrics} 164, 4--20.
+  \item Litterman, R. \& Scheinkman, J. (1991). Common factors affecting bond returns. \textit{J.\ Fixed Income} 1, 54--61.
+  \item Campbell, J. \& Shiller, R. (1991). Yield spreads and interest rate movements: A bird's eye view. \textit{RES} 58, 495--514.
+  \item Vicente, J. \& Tabak, B. (2008). Forecasting bond yields in the Brazilian fixed income market. \textit{Int.\ J.\ Forecasting} 24, 490--497.
+\end{itemize}
+\end{frame}
+\end{document}

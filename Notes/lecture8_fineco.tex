@@ -1,0 +1,138 @@
+\documentclass[11pt]{article}
+\input{notes_preamble}
+\begin{document}
+\coursetitle{Lecture 8}{The Term Structure of Interest Rates: Nelson--Siegel and Dynamic Factor Models}{Lecture notes}
+
+\tableofcontents
+\vspace{1em}
+
+\section{Definitions and data}
+Let $P_t(\tau)$ be the time-$t$ price of a zero-coupon bond paying one unit at $t+\tau$. The continuously compounded
+yield and the instantaneous forward rate are
+\begin{equation}
+y_t(\tau)=-\frac{\log P_t(\tau)}{\tau},\qquad f_t(\tau)=-\frac{\partial\log P_t(\tau)}{\partial\tau},\qquad
+y_t(\tau)=\frac1\tau\int_0^\tau f_t(s)\,ds.
+\end{equation}
+The yield curve $\tau\mapsto y_t(\tau)$ is not directly observed: most bonds pay coupons and only a finite set of
+maturities trades. Zero curves are therefore constructed either by \emph{bootstrapping} (solving sequentially for
+discount factors from coupon bonds and interpolating) or by \emph{smoothing} (fitting a parametric or spline
+discount function to all bonds by least squares), the latter trading exact fit for smooth forward curves
+\citep{McCulloch1971,FamaBliss1987}.
+
+In Brazil the pre-fixed curve is built from DI1 futures and from LTN and NTN-F bonds. ANBIMA publishes daily the
+ETTJ, a zero curve fitted with the Svensson extension of Nelson--Siegel, with maturities measured in business days
+($\tau=du/252$). In the US, constant-maturity Treasury yields are available from FRED, and the
+G\"urkaynak--Sack--Wright zero curve from the Federal Reserve.
+
+The main stylized facts \citep{DieboldRudebusch2013} are: the average curve is increasing and concave; the curve
+takes a variety of shapes over time; yields are very persistent while spreads are less so; short rates are more
+volatile than long rates; and three factors --- level, slope and curvature --- account for more than 99\% of the
+variation in yields \citep{LittermanScheinkman1991}. \citet[Ch.~12]{Hurn2020} illustrate the last fact with a
+principal component decomposition of US Treasury yields.
+
+\section{The Nelson--Siegel family}
+\citet{NelsonSiegel1987} fit the yield curve with
+\begin{equation}
+y(\tau)=\beta_1+\beta_2\Big(\frac{1-e^{-\lambda\tau}}{\lambda\tau}\Big)+\beta_3\Big(\frac{1-e^{-\lambda\tau}}{\lambda\tau}-e^{-\lambda\tau}\Big).
+\end{equation}
+The loading on $\beta_1$ is constant, so $\beta_1$ is a \emph{level} factor and equals the infinite-maturity yield.
+The loading on $\beta_2$ starts at one and decays monotonically to zero, so $\beta_2$ is a \emph{slope} factor, with
+$y(0)=\beta_1+\beta_2$. The loading on $\beta_3$ starts at zero, increases and then decays to zero, so $\beta_3$
+governs \emph{curvature}. The parameter $\lambda$ determines the rate of decay and the maturity at which the
+curvature loading peaks; \citet{DieboldLi2006} fix $\lambda=0.0609$ with maturities in months, which places the peak
+at 30 months. \citet{Svensson1994} adds a second curvature term with its own decay parameter, allowing two humps;
+this is the version used by ANBIMA and many central banks.
+
+For given $\lambda$, the curve is linear in $\bb\beta$ and can be fitted by OLS across maturities each day. Joint
+estimation of $\lambda$ (and $\lambda_2$ in the Svensson model) is non-linear and often ill-conditioned: when the
+two decay parameters are close, the curvature loadings are nearly collinear and the corresponding $\beta$'s become
+erratic. Economically motivated bounds and fixing the decay parameters are common remedies.
+
+\section{Dynamic Nelson--Siegel}
+
+\subsection{The two-step approach}
+\citet{DieboldLi2006} interpret the $\beta$'s as time-varying factors,
+\begin{equation}
+y_t(\tau)=L_t+S_t\Big(\frac{1-e^{-\lambda\tau}}{\lambda\tau}\Big)+C_t\Big(\frac{1-e^{-\lambda\tau}}{\lambda\tau}-e^{-\lambda\tau}\Big)+\varepsilon_t(\tau),
+\end{equation}
+estimate $(L_t,S_t,C_t)$ by cross-sectional OLS at each date, and model the factor series with AR(1) or VAR(1)
+processes. Forecasts of the curve follow from forecasts of the factors,
+$\hat y_{t+h|t}(\tau)=\bb\Lambda(\tau)'\hat{\bb f}_{t+h|t}$. The estimated factors are closely related to empirical
+proxies: $L_t$ to the long yield (or an average of yields), $-S_t$ to the 10-year minus 3-month spread, and $C_t$ to
+$2y_t(24)-y_t(3)-y_t(120)$. Using US data for 1985--2000, Diebold and Li find that AR(1) factor forecasts outperform
+the random walk at 6- and 12-month horizons, while at one month the random walk is hard to beat.
+
+\subsection{State-space formulation}
+\citet{DRA2006} write the model in state-space form,
+\begin{align}
+\bb y_t&=\bb\Lambda(\lambda)\bb f_t+\bb\varepsilon_t,&\bb\varepsilon_t&\sim N(\bb0,\bb H),\\
+\bb f_t-\bb\mu&=\bb A(\bb f_{t-1}-\bb\mu)+\bb\eta_t,&\bb\eta_t&\sim N(\bb0,\bb Q),
+\end{align}
+and estimate all parameters, including $\lambda$, in one step by maximizing the Gaussian likelihood computed with the
+Kalman filter \citep[Ch.~9]{Wang2009}, \citep[Ch.~12]{Hurn2020}. For the system
+$\bb y_t=\bb Z\bb\alpha_t+\bb\varepsilon_t$, $\bb\alpha_t=\bb c+\bb T\bb\alpha_{t-1}+\bb\eta_t$, the filter iterates
+\begin{gather*}
+\bb a_{t|t-1}=\bb c+\bb T\bb a_{t-1},\quad\bb P_{t|t-1}=\bb T\bb P_{t-1}\bb T'+\bb Q,\quad
+\bb v_t=\bb y_t-\bb Z\bb a_{t|t-1},\quad\bb F_t=\bb Z\bb P_{t|t-1}\bb Z'+\bb H,\\
+\bb K_t=\bb P_{t|t-1}\bb Z'\bb F_t^{-1},\quad\bb a_t=\bb a_{t|t-1}+\bb K_t\bb v_t,\quad\bb P_t=(\bb I-\bb K_t\bb Z)\bb P_{t|t-1},
+\end{gather*}
+and the log-likelihood is $-\frac12\sum_t(N\log2\pi+\log|\bb F_t|+\bb v_t'\bb F_t^{-1}\bb v_t)$. One-step estimation
+accounts for the estimation error in the factors, delivers smoothed factor estimates, handles missing maturities
+naturally, and allows macroeconomic variables (inflation, activity, the policy rate) to enter the state vector,
+which permits the study of interactions between the yield curve and the macroeconomy \citep{DRA2006}.
+
+\section{No-arbitrage models}
+The dynamic Nelson--Siegel model is not arbitrage-free, because nothing links the factor dynamics to the
+loadings. Affine term structure models impose no arbitrage: if the short rate is $r_t=\delta_0+\bb\delta_1'\bb X_t$
+and $\bb X_t$ follows an affine process under the risk-neutral measure, yields are affine in the factors,
+$y_t(\tau)=a(\tau)+\bb b(\tau)'\bb X_t$, with $a,\bb b$ solving Riccati equations
+\citep{DuffieKan1996,DaiSingleton2000}. The one-factor Vasicek model $dr_t=\kappa(\theta-r_t)dt+\sigma dW_t$ has a
+Gaussian transition density and can be estimated by exact maximum likelihood \citep[Ch.~10]{Hurn2020}, but implies
+perfectly correlated yields. \citet{CDR2011} show that a particular three-factor affine model reproduces the
+Nelson--Siegel loadings up to a maturity-dependent yield-adjustment term (AFNS), combining tractability with
+absence of arbitrage. \citet{JSZ2011} propose a convenient normalization in which yield portfolios (principal
+components) serve as factors.
+
+\section{The expectations hypothesis and term premia}
+Write the $n$-period yield as the average expected short rate plus a term premium,
+$y_t(n)=\frac1n\sum_{j=0}^{n-1}\E_ty_{t+j}(1)+TP_t(n)$. Under the expectations hypothesis the term premium is constant,
+which implies that in the regression of \citet{CampbellShiller1991},
+\begin{equation}
+y_{t+1}(n-1)-y_t(n)=a+b\,\frac{y_t(n)-y_t(1)}{n-1}+u_{t+1},
+\end{equation}
+$b=1$. US estimates are negative at long maturities, rejecting the hypothesis. Forward--spot spreads predict
+excess bond returns \citep{FamaBliss1987}, and term-premium estimates are produced routinely from affine models.
+Since yields behave like $I(1)$ processes and spreads like $I(0)$, the expectations hypothesis also implies
+cointegration among yields with cointegrating vectors $(1,-1)$, a topic of the Time Series course and of
+\citet[Ch.~6]{Hurn2020}.
+
+\section*{Exercises}
+\begin{exercise}
+Show that the curvature loading of the Nelson--Siegel model is maximized at the $\tau$ that solves
+$e^{-\lambda\tau}(1+\lambda\tau+\lambda^2\tau^2)=1$, and verify that $\lambda=0.0609$ gives $\tau\approx30$ months.
+\end{exercise}
+\begin{exercise}
+Derive the instantaneous forward curve implied by Nelson--Siegel and interpret $\beta_1$, $\beta_1+\beta_2$.
+\end{exercise}
+\begin{exercise}
+Write the Diebold--Li model with a VAR(1) for the factors in state-space form and identify $\bb Z,\bb T,\bb c,\bb H,\bb Q$.
+\end{exercise}
+
+\begin{thebibliography}{99}\small
+\bibitem[Campbell and Shiller(1991)]{CampbellShiller1991} Campbell, J.~Y. and Shiller, R.~J. (1991). Yield spreads and interest rate movements: A bird's eye view. \textit{Review of Economic Studies}, 58, 495--514.
+\bibitem[Christensen et~al.(2011)]{CDR2011} Christensen, J.~H.~E., Diebold, F.~X. and Rudebusch, G.~D. (2011). The affine arbitrage-free class of Nelson--Siegel term structure models. \textit{Journal of Econometrics}, 164, 4--20.
+\bibitem[Dai and Singleton(2000)]{DaiSingleton2000} Dai, Q. and Singleton, K.~J. (2000). Specification analysis of affine term structure models. \textit{Journal of Finance}, 55, 1943--1978.
+\bibitem[Diebold and Li(2006)]{DieboldLi2006} Diebold, F.~X. and Li, C. (2006). Forecasting the term structure of government bond yields. \textit{Journal of Econometrics}, 130, 337--364.
+\bibitem[Diebold and Rudebusch(2013)]{DieboldRudebusch2013} Diebold, F.~X. and Rudebusch, G.~D. (2013). \textit{Yield Curve Modeling and Forecasting: The Dynamic Nelson--Siegel Approach}. Princeton University Press.
+\bibitem[Diebold et~al.(2006)]{DRA2006} Diebold, F.~X., Rudebusch, G.~D. and Aruoba, S.~B. (2006). The macroeconomy and the yield curve: A dynamic latent factor approach. \textit{Journal of Econometrics}, 131, 309--338.
+\bibitem[Duffie and Kan(1996)]{DuffieKan1996} Duffie, D. and Kan, R. (1996). A yield-factor model of interest rates. \textit{Mathematical Finance}, 6, 379--406.
+\bibitem[Fama and Bliss(1987)]{FamaBliss1987} Fama, E.~F. and Bliss, R.~R. (1987). The information in long-maturity forward rates. \textit{American Economic Review}, 77, 680--692.
+\bibitem[Hurn et~al.(2020)]{Hurn2020} Hurn, S., Martin, V., Phillips, P.~C.~B. and Yu, J. (2020). \textit{Financial Econometric Modeling}. Oxford University Press.
+\bibitem[Joslin et~al.(2011)]{JSZ2011} Joslin, S., Singleton, K.~J. and Zhu, H. (2011). A new perspective on Gaussian dynamic term structure models. \textit{Review of Financial Studies}, 24, 926--970.
+\bibitem[Litterman and Scheinkman(1991)]{LittermanScheinkman1991} Litterman, R. and Scheinkman, J. (1991). Common factors affecting bond returns. \textit{Journal of Fixed Income}, 1, 54--61.
+\bibitem[McCulloch(1971)]{McCulloch1971} McCulloch, J.~H. (1971). Measuring the term structure of interest rates. \textit{Journal of Business}, 44, 19--31.
+\bibitem[Nelson and Siegel(1987)]{NelsonSiegel1987} Nelson, C.~R. and Siegel, A.~F. (1987). Parsimonious modeling of yield curves. \textit{Journal of Business}, 60, 473--489.
+\bibitem[Svensson(1994)]{Svensson1994} Svensson, L.~E.~O. (1994). Estimating and interpreting forward interest rates: Sweden 1992--1994. NBER Working Paper 4871.
+\bibitem[Wang(2009)]{Wang2009} Wang, P. (2009). \textit{Financial Econometrics}, 2nd ed. Routledge.
+\end{thebibliography}
+\end{document}

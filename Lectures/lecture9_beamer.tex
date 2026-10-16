@@ -1,0 +1,191 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\input{preamble}
+\title{Lecture 9 --- Machine Learning in Finance}
+\subtitle{Return Prediction and Empirical Asset Pricing}
+
+\begin{document}
+\maketitle
+
+\begin{frame}{Roadmap}
+\tableofcontents
+\end{frame}
+
+% ==================================================================
+\section{Prediction vs.\ inference}
+% ==================================================================
+\begin{frame}{Why machine learning in finance?}
+\begin{itemize}
+  \item Asset pricing is fundamentally a \alert{prediction} problem: $\E_t(r_{i,t+1})=g(\bb z_{it})$.
+  \item Many candidate predictors (the ``factor zoo'': 300+ characteristics, macro variables, text, images).
+  \item Unknown functional form: interactions and non-linearities (e.g.\ momentum $\times$ volatility).
+  \item ML = regularized high-dimensional estimation + flexible function classes + data-driven tuning.
+\end{itemize}
+\begin{alertblock}{But finance is special}
+Low signal-to-noise (monthly $R^2\approx1\%$), non-stationarity, small $T$, competition erodes predictability,
+and economic magnitudes matter more than statistical fit.
+\end{alertblock}
+\src{Gu, Kelly \& Xiu (2020); Kelly \& Xiu (2023); Nagel (2021), \textit{Machine Learning in Asset Pricing}.}
+\end{frame}
+
+\begin{frame}{Econometrics vs.\ ML}
+\begin{center}\small
+\begin{tabular}{lll}
+\toprule
+ & Econometrics (Lectures 1--8) & Machine learning \\
+\midrule
+Goal & $\hat{\bb\beta}$: inference, causality & $\hat y$: out-of-sample accuracy \\
+Model & low-dimensional, theory-driven & high-dimensional, flexible \\
+Complexity & fixed by the researcher & tuned on validation data \\
+Evaluation & $t$-tests, $J$-tests & OOS loss, economic value \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item Bias--variance trade-off: $\E(y-\hat g(x))^2=\text{Bias}^2+\Var(\hat g)+\sigma^2$; regularization accepts bias to reduce variance.
+  \item With $P$ close to or above $T$, OLS is infeasible or overfits.
+\end{itemize}
+\end{frame}
+
+% ==================================================================
+\section{Penalized regressions and dimension reduction}
+% ==================================================================
+\begin{frame}{Shrinkage}
+\[\hat{\bb\beta}=\argmin_{\bb\beta}\ \frac1T\sum_t(y_t-\bb x_t'\bb\beta)^2+\lambda\Big[\alpha\|\bb\beta\|_1+\tfrac{1-\alpha}{2}\|\bb\beta\|_2^2\Big].\]
+\begin{itemize}
+  \item \textbf{Ridge} ($\alpha=0$): $\hat{\bb\beta}=(\bb X'\bb X+\lambda\bb I)^{-1}\bb X'\bb y$ --- shrinks, keeps all; good with many small effects.
+  \item \textbf{Lasso} ($\alpha=1$): sparse solutions (variable selection); unstable with correlated predictors.
+  \item \textbf{Elastic net}: compromise; groups correlated predictors.
+  \item Standardize predictors; tune $\lambda$ (and $\alpha$) by \alert{time-series cross-validation} or a rolling validation window.
+  \item Huber loss for robustness to fat tails (GKX, 2020).
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Dimension reduction}
+\begin{itemize}
+  \item \textbf{PCR}: regress $y$ on the first $K$ principal components of $\bb X$ --- unsupervised; components may be irrelevant for $y$.
+  \item \textbf{PLS}: components maximizing covariance with $y$ --- supervised.
+        Kelly \& Pruitt (2013, 2015): three-pass regression filter; cross-section of book-to-market ratios forecasts market returns.
+  \item \textbf{Forecast combination} (Rapach, Strauss \& Zhou, 2010): average of univariate predictive regressions --- implicit shrinkage, robust $R^2_{OS}>0$.
+  \item \textbf{IPCA} (Kelly, Pruitt \& Su, 2019): $r_{i,t+1}=\bb z_{it}'\bb\Gamma\bb f_{t+1}+\varepsilon$; loadings driven by characteristics.
+\end{itemize}
+\end{frame}
+
+% ==================================================================
+\section{Non-linear methods}
+% ==================================================================
+\begin{frame}{Regression trees and ensembles}
+\begin{itemize}
+  \item \textbf{Tree}: recursive binary splits $x_j\le c$ minimizing SSE; piecewise-constant $\hat g$; captures interactions automatically; high variance.
+  \item \textbf{Random forest} (Breiman, 2001): average of $B$ trees on bootstrap samples with random subsets of predictors
+        $\Rightarrow$ decorrelated trees, lower variance. Tuning: depth, leaf size, \texttt{max\_features}.
+  \item \textbf{Gradient boosting} (Friedman, 2001): sequentially add shallow trees fitted to residuals with learning rate $\nu$:
+        $\hat g_m=\hat g_{m-1}+\nu\,\text{tree}_m$. Tuning: number of trees, depth, $\nu$, subsampling.
+  \item Trees are invariant to monotone transformations of predictors --- convenient with rank-transformed characteristics.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Neural networks}
+Feed-forward network with $L$ hidden layers:
+\[\bb h^{(0)}=\bb x,\qquad \bb h^{(l)}=\text{ReLU}\big(\bb W^{(l)}\bb h^{(l-1)}+\bb b^{(l)}\big),\qquad \hat y=\bb w'\bb h^{(L)}+b.\]
+\begin{itemize}
+  \item Universal approximators; trained by stochastic gradient descent (Adam).
+  \item Regularization: $\ell_1/\ell_2$ penalties, early stopping, batch normalization, ensembles over random seeds.
+  \item GKX (2020): shallow networks (NN3: 32--16--8) work best; deep nets overfit with financial noise.
+  \item Extensions: autoencoders for conditional factor models (Gu, Kelly \& Xiu, 2021), SDF estimation with GANs
+        (Chen, Pelger \& Zhu, 2024), transformers and text data.
+\end{itemize}
+\end{frame}
+
+% ==================================================================
+\section{Validation and evaluation}
+% ==================================================================
+\begin{frame}{Sample splitting in time series}
+\begin{center}
+\begin{tikzpicture}[scale=0.9]
+\foreach \y/\a/\b in {0/3/5,0.6/4/6,1.2/5/7}{
+  \fill[fgvnavy!70] (0,\y) rectangle (\a,\y+0.4);
+  \fill[fgvorange!80] (\a,\y) rectangle (\a+1,\y+0.4);
+  \fill[fgvblue!50] (\a+1,\y) rectangle (\b+1,\y+0.4);}
+\node[right,font=\scriptsize] at (8.3,1.4) {expanding window};
+\node[font=\scriptsize,fgvnavy] at (1.5,-0.35) {training};
+\node[font=\scriptsize,fgvorange] at (3.5,-0.35) {validation};
+\node[font=\scriptsize,fgvblue] at (5.5,-0.35) {test (OOS)};
+\end{tikzpicture}
+\end{center}
+\begin{itemize}
+  \item No random $k$-fold: \alert{respect time ordering}; validation precedes test.
+  \item Refit periodically (e.g.\ annually); predictors must be known at $t$ (publication lags, point-in-time data).
+  \item \textbf{Look-ahead bias}: survivorship, restated accounting data, using full-sample standardization or tuning.
+  \item \textbf{Data snooping}: many models $\times$ many specifications $\Rightarrow$ White's reality check, SPA (Hansen, 2005), MCS.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Statistical evaluation}
+\begin{itemize}
+  \item Time series: $R^2_{OS}=1-\sum(r-\hat r)^2/\sum(r-\bar r_t)^2$ vs.\ historical mean (Lecture 1); Clark--West for nested models.
+  \item Cross-section (GKX): pooled $R^2_{OS}=1-\sum_{i,t}(r_{i,t+1}-\hat r_{i,t+1})^2\big/\sum_{i,t}r_{i,t+1}^2$ --- benchmark is \alert{zero}, not the mean
+        (historical means of individual stocks are too noisy).
+  \item Diebold--Mariano on cross-sectional average loss differentials; MCS.
+  \item GKX (US, 1957--2016): monthly pooled $R^2_{OS}$ $\approx0.1\%$--$0.4\%$; trees and NNs beat linear models; market timing $R^2_{OS}$ larger.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Economic evaluation}
+\begin{itemize}
+  \item \textbf{Portfolio sorts on predictions}: decile portfolios, long--short spread, Sharpe ratio, alpha vs.\ factor models.
+  \item \textbf{Market timing}: mean--variance weight $w_t=\hat r_{t+1}/(\gamma\hat\sigma^2_{t+1})$; certainty-equivalent return gain.
+  \item Transaction costs and turnover: ML signals often tilt to small, illiquid stocks; value weighting, liquidity filters.
+  \item Kelly, Malamud \& Zhou (2024) ``virtue of complexity'': in high dimensions, very flexible models can have negative $R^2$ yet positive economic value.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Interpretability}
+\begin{itemize}
+  \item \textbf{Variable importance}: reduction in $R^2$ when a predictor is set to zero/permuted (GKX); for trees, impurity-based (biased).
+  \item \textbf{Partial dependence} and accumulated local effects: marginal effect of $x_j$.
+  \item \textbf{SHAP} (Lundberg \& Lee, 2017): additive Shapley decomposition of each prediction.
+  \item GKX: dominant predictors are price trends (momentum, short-term reversal), liquidity (size, volume, bid--ask spread) and volatility.
+  \item Economic restrictions: no-arbitrage SDF estimation, monotonicity constraints, sign restrictions (Campbell--Thompson).
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Pitfalls}
+\begin{itemize}
+  \item Overfitting through \alert{researcher degrees of freedom} even with proper CV.
+  \item Non-stationarity: post-publication decay of anomalies (McLean \& Pontiff, 2016).
+  \item Small and noisy samples: emerging markets (B3: few hundred stocks) $\Rightarrow$ transfer learning from US data, strong regularization, pooled models.
+  \item Inference on ML estimates is hard: double/debiased ML (Chernozhukov et al., 2018) for causal parameters.
+  \item ML does not replace economics: it is a measurement tool for $\E_t(r_{t+1})$ (Nagel, 2021).
+\end{itemize}
+\end{frame}
+
+% ==================================================================
+\section{Summary}
+% ==================================================================
+\begin{frame}{Summary}
+\begin{itemize}
+  \item ML methods: shrinkage (ridge, lasso, EN), dimension reduction (PCR, PLS, IPCA), trees/forests/boosting, neural nets.
+  \item Time-ordered validation, no look-ahead; evaluate with $R^2_{OS}$ and economic value.
+  \item Gains are small in $R^2$ but economically meaningful; non-linearities and interactions matter.
+  \item Interpretability and economic structure remain essential.
+\end{itemize}
+\textbf{Tutorial 9}: equity premium with Goyal--Welch predictors; cross-sectional ML on a stock-characteristics panel.
+\end{frame}
+
+\begin{frame}[shrink=12]{Readings}
+\footnotesize
+\begin{itemize}
+  \item Gu, S., Kelly, B. \& Xiu, D. (2020). Empirical asset pricing via machine learning. \textit{RFS} 33, 2223--2273.
+  \item Kelly, B. \& Xiu, D. (2023). Financial machine learning. \textit{Foundations and Trends in Finance} 13, 205--363.
+  \item Nagel, S. (2021). \textit{Machine Learning in Asset Pricing}. Princeton University Press.
+  \item Hastie, T., Tibshirani, R. \& Friedman, J. (2009). \textit{The Elements of Statistical Learning}, 2nd ed. Springer.
+  \item Rapach, D., Strauss, J. \& Zhou, G. (2010). Out-of-sample equity premium prediction: Combination forecasts and links to the real economy. \textit{RFS} 23, 821--862.
+  \item Kelly, B. \& Pruitt, S. (2013). Market expectations in the cross-section of present values. \textit{JF} 68, 1721--1756.
+  \item Kelly, B., Pruitt, S. \& Su, Y. (2019). Characteristics are covariances. \textit{JFE} 134, 501--524.
+  \item Chen, A. \& Zimmermann, T. (2022). Open source cross-sectional asset pricing. \textit{Critical Finance Review} 11, 207--264.
+  \item Kelly, B., Malamud, S. \& Zhou, K. (2024). The virtue of complexity in return prediction. \textit{JF} 79, 459--503.
+  \item Chen, L., Pelger, M. \& Zhu, J. (2024). Deep learning in asset pricing. \textit{Management Science} 70, 714--750.
+  \item McLean, D. \& Pontiff, J. (2016). Does academic research destroy stock return predictability? \textit{JF} 71, 5--32.
+\end{itemize}
+\end{frame}
+\end{document}

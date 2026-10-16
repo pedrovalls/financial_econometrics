@@ -1,0 +1,216 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\input{preamble}
+\title{Lecture 7 --- Dependence Modelling}
+\subtitle{Copulas and Tail Dependence}
+
+\begin{document}
+\maketitle
+
+\begin{frame}{Roadmap}
+\tableofcontents
+\end{frame}
+
+% ==================================================================
+\section{Beyond correlation}
+% ==================================================================
+\begin{frame}{Why not just correlation?}
+\begin{itemize}
+  \item Pearson $\rho$ fully describes dependence only for elliptical distributions (e.g.\ multivariate normal/$t$).
+  \item $\rho$ is \alert{not invariant} to monotone transformations; it may not exist (infinite variance);
+        $\rho=0$ does not imply independence; attainable values depend on the marginals.
+  \item Financial returns: \alert{asymmetric dependence} --- joint crashes more frequent than joint booms
+        (Longin \& Solnik, 2001; Ang \& Chen, 2002).
+  \item Portfolio VaR, credit risk (joint defaults), contagion and CoVaR all depend on the \emph{tails} of the joint distribution.
+\end{itemize}
+\src{Hurn, Martin, Phillips \& Yu (2020), Ch.~18; Morettin \& Valls Pereira (2022), Ch.~11; McNeil, Frey \& Embrechts (2015), Ch.~7; Patton (2012).}
+\end{frame}
+
+\begin{frame}{Rank correlations and tail dependence}
+\begin{itemize}
+  \item \textbf{Kendall's} $\tau=\Pr[(X_1-X_2)(Y_1-Y_2)>0]-\Pr[(X_1-X_2)(Y_1-Y_2)<0]$.
+  \item \textbf{Spearman's} $\rho_S=\Corr(F_X(X),F_Y(Y))$.
+  \item Both depend only on the copula; invariant to increasing transformations.
+  \item \textbf{Tail dependence} (Hurn et al.'s $\tau_L,\tau_U$):
+  \[\lambda_L=\lim_{q\to0}\Pr(U_1\le q\mid U_2\le q)=\lim_{q\to0}\frac{C(q,q)}{q},\]
+  \[\lambda_U=\lim_{q\to1}\Pr(U_1>q\mid U_2>q)=\lim_{q\to1}\frac{1-2q+C(q,q)}{1-q}.\]
+  \item Exceedance correlations $\Corr(X,Y\mid X,Y<q)$ (Longin \& Solnik, 2001).
+\end{itemize}
+\end{frame}
+
+% ==================================================================
+\section{Copulas}
+% ==================================================================
+\begin{frame}{Sklar's theorem (1959)}
+For any joint cdf $F$ with marginals $F_1,\dots,F_N$ there exists a copula $C:[0,1]^N\to[0,1]$ with
+\[F(x_1,\dots,x_N)=C\big(F_1(x_1),\dots,F_N(x_N)\big),\]
+unique if the marginals are continuous. Conversely, any copula + any marginals give a valid joint distribution.
+\[f(\bb x)=c\big(F_1(x_1),\dots,F_N(x_N)\big)\prod_{i=1}^Nf_i(x_i),\qquad c=\frac{\partial^NC}{\partial u_1\cdots\partial u_N}.\]
+\keyidea{Separate the \alert{marginal behaviour} (volatility, fat tails, skewness --- Lectures 5--6) from the
+\alert{dependence structure}. Model each with the best tools available.}
+\end{frame}
+
+\begin{frame}{Fr\'echet--Hoeffding bounds and invariance}
+\[\max\Big(\sum_iu_i-N+1,0\Big)\le C(\bb u)\le\min_iu_i.\]
+\begin{itemize}
+  \item Upper bound $M$: comonotonicity; lower bound $W$ (for $N=2$): countermonotonicity; $\Pi=\prod u_i$: independence.
+  \item If $T_i$ are strictly increasing, $(T_1(X_1),\dots,T_N(X_N))$ has the same copula as $\bb X$.
+  \item Survival (rotated) copula: $\hat C(u,v)=u+v-1+C(1-u,1-v)$ swaps lower and upper tails.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Common bivariate copulas}
+\small
+\begin{center}
+\begin{tabular}{llll}
+\toprule
+Copula & $C(u,v)$ & $\lambda_L$ & $\lambda_U$\\
+\midrule
+Gaussian & $\Phi_\rho(\Phi^{-1}(u),\Phi^{-1}(v))$ & 0 & 0\\
+Student-$t$ & $T_{\rho,\nu}(t_\nu^{-1}(u),t_\nu^{-1}(v))$ & $2t_{\nu+1}\!\Big(\!-\sqrt{\tfrac{(\nu+1)(1-\rho)}{1+\rho}}\Big)$ & $=\lambda_L$\\
+Clayton ($\theta>0$) & $(u^{-\theta}+v^{-\theta}-1)^{-1/\theta}$ & $2^{-1/\theta}$ & 0\\
+Gumbel ($\theta\ge1$) & $\exp\{-[(-\ln u)^\theta+(-\ln v)^\theta]^{1/\theta}\}$ & 0 & $2-2^{1/\theta}$\\
+Frank & $-\tfrac1\theta\ln\Big(1+\tfrac{(e^{-\theta u}-1)(e^{-\theta v}-1)}{e^{-\theta}-1}\Big)$ & 0 & 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item Kendall's $\tau$: Gaussian/$t$: $\tfrac2\pi\arcsin\rho$; Clayton: $\theta/(\theta+2)$; Gumbel: $1-1/\theta$.
+  \item Mixtures and the symmetrized Joe--Clayton (Patton, 2006) allow $\lambda_L\neq\lambda_U$, both non-zero.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Visualizing copulas}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{itemize}
+  \item Same marginals (normal), same $\tau$, different copulas (Hurn et al., Ch.~18):
+  \begin{itemize}\small
+    \item Gaussian: elliptical cloud, no tail clustering;
+    \item $t$: joint extremes in both tails;
+    \item Clayton: tight lower-left corner;
+    \item Gumbel: tight upper-right corner;
+    \item Frank: symmetric, thin tails.
+  \end{itemize}
+  \item With $t$ marginals the $t$ copula produces the familiar ``star'' shape of daily returns.
+\end{itemize}
+\column{0.48\textwidth}
+\begin{tikzpicture}
+\begin{axis}[width=6.4cm,height=5.4cm,xmin=0,xmax=1,ymin=0,ymax=1,xlabel={$u$},ylabel={$v$},
+  tick label style={font=\tiny},label style={font=\scriptsize},title={\scriptsize Clayton, $\theta=2$: $C(q,q)/q$}]
+\addplot[fgvorange,thick,domain=0.001:1,samples=100]{(2*x^(-2)-1)^(-0.5)/x};
+\addplot[fgvblue,dashed,domain=0:1]{x};
+\end{axis}
+\end{tikzpicture}\\
+{\tiny orange: $\Pr(U\le q\mid V\le q)$ $\to2^{-1/2}\approx0.71$; dashed: independence ($=q$).}
+\end{columns}
+\end{frame}
+
+% ==================================================================
+\section{Estimation}
+% ==================================================================
+\begin{frame}{Likelihood}
+For $N=2$ with marginal parameters $\bb\alpha_1,\bb\alpha_2$ and copula parameter $\bb\delta$:
+\[\ell(\bb\theta)=\sum_t\Big[\log f_1(r_{1t};\bb\alpha_1)+\log f_2(r_{2t};\bb\alpha_2)+\log c\big(F_1(r_{1t};\bb\alpha_1),F_2(r_{2t};\bb\alpha_2);\bb\delta\big)\Big].\]
+\begin{enumerate}
+  \item \textbf{Full ML}: maximize jointly --- efficient, numerically demanding.
+  \item \textbf{IFM} (inference functions for margins; Joe \& Xu, 1996): estimate margins, plug $\hat u_{it}=F_i(r_{it};\hat{\bb\alpha}_i)$ in the copula likelihood. Two-step SEs needed.
+  \item \textbf{Canonical ML / pseudo-ML} (Genest, Ghoudi \& Rivest, 1995): $\hat u_{it}=\text{rank}(r_{it})/(T+1)$ ---
+        robust to misspecified margins.
+\end{enumerate}
+\begin{itemize}
+  \item Time series: apply to \alert{standardized GARCH residuals} (Chen \& Fan, 2006; R\'emillard, 2017).
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Model selection and goodness of fit}
+\begin{itemize}
+  \item Check the margins first: PITs $\hat u_{it}$ must be iid $U(0,1)$ (KS, Berkowitz; Hurn et al., Ch.~7).
+  \item Compare copulas by log-likelihood/AIC/BIC (non-nested: Vuong / Rivers--Vuong tests; Chen \& Fan, 2006).
+  \item Goodness of fit: Cram\'er--von Mises distance between the empirical copula $C_T$ and $C_{\hat\delta}$, parametric bootstrap
+        (Genest, R\'emillard \& Beaudoin, 2009).
+  \item Compare model-implied $\lambda_L,\lambda_U$ with non-parametric estimates $\hat C_T(q,q)/q$ for small $q$.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Empirical evidence (Hurn et al., Ch.~18)}
+S\&P 100 vs.\ S\&P 600 daily returns, 1995--2011; full ML, average log-likelihood per observation:
+\begin{center}\small
+\begin{tabular}{lcccc}
+\toprule
+ & (1) Gauss/normal & (2) Gauss/$t$ & (3) $t$/$t$ & (4) Clayton/$t$\\
+\midrule
+$\hat\delta$ & 0.837 & 0.818 & 0.815 & 2.184\\
+$\hat\nu$ (margins) & --- & 4.18 & 3.64 & 2.65\\
+$\hat\eta$ (copula) & --- & --- & 4.53 & ---\\
+$\log L/T$ & $-2.850$ & $-2.719$ & $\mathbf{-2.690}$ & $-2.789$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item Fat-tailed margins matter most (1$\to$2); the $t$ copula adds tail dependence (2$\to$3): $\hat\lambda_L=\hat\lambda_U=0.48$.
+  \item Clayton: $\hat\lambda_L=0.73$ but worse fit --- upper-tail dependence is also present.
+  \item Brazil--US: does dependence rise in crises (2008, 2020)? $\Rightarrow$ Tutorial 7.
+\end{itemize}
+\end{frame}
+
+% ==================================================================
+\section{Dynamic and high-dimensional copulas}
+% ==================================================================
+\begin{frame}{Time-varying copulas}
+\begin{itemize}
+  \item \textbf{Patton (2006)}: conditional copula with parameter following an ARMA-type recursion, e.g.
+  \[\rho_t=\Lambda\Big(\omega+\beta\rho_{t-1}+\alpha\frac1{10}\sum_{j=1}^{10}\Phi^{-1}(u_{1,t-j})\Phi^{-1}(u_{2,t-j})\Big).\]
+  \item DCC-copula: $t$ copula with DCC correlation; GAS/score-driven copulas (Creal, Koopman \& Lucas, 2013).
+  \item Regime-switching copulas (normal in calm, Clayton/$t$ in turbulent periods).
+  \item Contagion tests: increase in dependence beyond what volatility explains (Forbes \& Rigobon, 2002: correlation bias under heteroskedasticity).
+\end{itemize}
+\end{frame}
+
+\begin{frame}{High dimensions}
+\begin{itemize}
+  \item Elliptical copulas ($N$-dimensional Gaussian, $t$) scale easily but are symmetric with one $\nu$.
+  \item Archimedean copulas with one parameter: exchangeable, too restrictive.
+  \item \textbf{Vine copulas} (pair-copula constructions; Aas, Czado, Frigessi \& Bakken, 2009): build
+        an $N$-dim density from $N(N-1)/2$ bivariate (conditional) copulas organized in trees (C-vine, D-vine, R-vine).
+  \item Factor copulas (Oh \& Patton, 2017): dependence driven by latent common factors with skewed/fat-tailed distributions.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Risk applications}
+\begin{itemize}
+  \item \textbf{Portfolio VaR/ES}: simulate $\bb u$ from the copula, invert GARCH-$t$ margins, aggregate.
+        Gaussian copula under-states joint tail risk.
+  \item \textbf{Credit risk}: Gaussian copula and CDO pricing --- the 2007--08 failure (Li, 2000; MacKenzie \& Spears, 2014).
+  \item \textbf{CoVaR} (Adrian \& Brunnermeier, 2016): $\Pr(r_m\le CoVaR\mid r_i=\VaR_i)=p$ --- computable from a copula.
+  \item \textbf{Hedging and diversification} in crises: tail dependence measures how much diversification is lost.
+\end{itemize}
+\end{frame}
+
+% ==================================================================
+\section{Summary}
+% ==================================================================
+\begin{frame}{Summary}
+\begin{itemize}
+  \item Sklar: joint distribution = marginals + copula; model each separately.
+  \item Tail dependence distinguishes copulas: Gaussian (none), $t$ (symmetric), Clayton (lower), Gumbel (upper).
+  \item Estimation: IFM or canonical ML on GARCH residuals; compare with AIC and empirical tail dependence.
+  \item Dynamic copulas, vines and factor copulas extend the framework; key for portfolio and systemic risk.
+\end{itemize}
+\textbf{Tutorial 7}: IBOVESPA--S\&P 500 copulas, tail dependence, copula-GARCH VaR.
+\end{frame}
+
+\begin{frame}[shrink=10]{Readings}
+\footnotesize
+\begin{itemize}
+  \item Hurn, Martin, Phillips \& Yu (2020), Ch.~18; Morettin \& Valls Pereira (2022), Ch.~11.
+  \item McNeil, Frey \& Embrechts (2015), Ch.~7; Joe, H. (2014). \textit{Dependence Modeling with Copulas}. CRC.
+  \item Patton, A. (2006). Modelling asymmetric exchange rate dependence. \textit{IER} 47, 527--556.
+  \item Patton, A. (2012). A review of copula models for economic time series. \textit{J.\ Multivariate Analysis} 110, 4--18.
+  \item Longin, F. \& Solnik, B. (2001). Extreme correlation of international equity markets. \textit{JF} 56, 649--676.
+  \item Chen, X. \& Fan, Y. (2006). Estimation and model selection of semiparametric copula-based multivariate dynamic models under copula misspecification. \textit{J.\ Econometrics} 135, 125--154.
+  \item Aas, K., Czado, C., Frigessi, A. \& Bakken, H. (2009). Pair-copula constructions of multiple dependence. \textit{Insurance: Math.\ and Econ.} 44, 182--198.
+  \item Oh, D.~H. \& Patton, A. (2017). Modeling dependence in high dimensions with factor copulas. \textit{JBES} 35, 139--154.
+  \item Genest, C., R\'emillard, B. \& Beaudoin, D. (2009). Goodness-of-fit tests for copulas. \textit{Insurance: Math.\ and Econ.} 44, 199--213.
+\end{itemize}
+\end{frame}
+\end{document}

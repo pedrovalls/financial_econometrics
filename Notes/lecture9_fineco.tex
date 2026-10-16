@@ -1,0 +1,147 @@
+\documentclass[11pt]{article}
+\input{notes_preamble}
+\begin{document}
+\coursetitle{Lecture 9}{Machine Learning in Finance: Return Prediction and Empirical Asset Pricing}{Lecture notes}
+
+\tableofcontents
+\vspace{1em}
+
+\section{Asset pricing as a prediction problem}
+Expected returns are conditional expectations, $\E_t(r_{i,t+1})=g(\bb z_{it})$, where $\bb z_{it}$ collects firm
+characteristics and macroeconomic state variables. Measuring them is a prediction problem with three features that
+motivate machine learning \citep{GKX2020,KellyXiu2023}: the set of candidate predictors is large (hundreds of published
+characteristics, macro and text variables); the functional form is unknown and likely involves interactions; and
+predictors are highly correlated. Machine learning offers regularized estimators for high-dimensional problems,
+flexible function classes, and data-driven selection of model complexity.
+
+Finance also poses particular challenges: the signal-to-noise ratio is very low (a monthly $R^2$ of 1\% is large),
+relationships are non-stationary and competed away once discovered, samples are short in the time dimension, and
+what matters is economic rather than statistical significance \citep{Nagel2021}. The objective also differs from the
+econometric tradition of Lectures 1--8: the goal is accurate out-of-sample prediction $\hat y$, not inference on
+structural parameters $\hat{\bb\beta}$. The bias--variance decomposition
+$\E(y-\hat g(x))^2=\text{Bias}^2+\Var(\hat g)+\sigma^2$ explains why accepting some bias through regularization can
+reduce prediction error.
+
+\section{Linear methods}
+
+\subsection{Penalized regression}
+The elastic net solves
+\begin{equation}
+\hat{\bb\beta}=\argmin_{\bb\beta}\frac1T\sum_t(y_t-\bb x_t'\bb\beta)^2+\lambda\Big[\alpha\|\bb\beta\|_1+\frac{1-\alpha}2\|\bb\beta\|_2^2\Big].
+\end{equation}
+Ridge regression ($\alpha=0$) has the closed form $(\bb X'\bb X+\lambda\bb I)^{-1}\bb X'\bb y$ and shrinks all coefficients
+towards zero, which suits settings with many small effects. The lasso ($\alpha=1$) sets some coefficients exactly to
+zero, performing variable selection, but chooses arbitrarily among highly correlated predictors. The elastic net
+combines both. Predictors must be standardized, and the penalty is chosen on validation data. With fat-tailed
+returns, the squared loss can be replaced by the Huber loss, quadratic for small errors and linear for large ones
+\citep{GKX2020}.
+
+\subsection{Dimension reduction and combination}
+Principal component regression regresses $y$ on the first $K$ principal components of the predictors; since the
+components are chosen without reference to $y$, they may discard the relevant information. Partial least squares
+constructs components that maximize the covariance with $y$. The three-pass regression filter of
+\citet{KellyPruitt2013,KellyPruitt2015} is a PLS-type method that extracts the expected market return from the
+cross-section of valuation ratios. Forecast combination, for instance the equally weighted average of univariate
+predictive regressions, delivers consistently positive out-of-sample $R^2$ for the equity premium and acts as an
+implicit shrinkage device \citep{RSZ2010}. Instrumented PCA \citep{KPS2019} models returns as
+$r_{i,t+1}=\bb z_{it}'\bb\Gamma\bb f_{t+1}+\varepsilon_{i,t+1}$, so that factor loadings are linear functions of
+characteristics, linking ML with the factor models of Lecture~3.
+
+\section{Non-linear methods}
+
+\subsection{Trees, random forests and boosting}
+A regression tree partitions the predictor space by recursive binary splits of the form $x_j\le c$, each chosen to
+minimize the sum of squared errors, and predicts with the average outcome in each leaf. Trees capture interactions
+and non-linearities automatically and are invariant to monotone transformations of the predictors, but single trees
+have high variance. Random forests \citep{Breiman2001} average many deep trees grown on bootstrap samples, each
+split considering only a random subset of predictors, which decorrelates the trees and reduces variance. Gradient
+boosting \citep{Friedman2001} builds an additive model of shallow trees, each fitted to the residuals of the
+current model and added with a small learning rate. Key tuning parameters are the depth of the trees, the minimum leaf
+size, the number of trees, the learning rate and the fraction of predictors considered at each split.
+
+\subsection{Neural networks}
+A feed-forward network computes $\bb h^{(l)}=\text{ReLU}(\bb W^{(l)}\bb h^{(l-1)}+\bb b^{(l)})$ for
+$l=1,\dots,L$ with $\bb h^{(0)}=\bb x$ and predicts $\hat y=\bb w'\bb h^{(L)}+b$. Networks are universal approximators and
+are trained by stochastic gradient descent. With noisy financial data, regularization is essential: weight penalties,
+early stopping on validation data, batch normalization and averaging over random initializations. \citet{GKX2020} find
+that relatively shallow networks perform best for US stocks. Extensions include conditional autoencoder factor models
+\citep{GKX2021} and the estimation of the stochastic discount factor with adversarial networks \citep{CPZ2024}.
+
+\section{Validation, evaluation and interpretation}
+
+\subsection{Sample splitting}
+Because the data are time-ordered and dependent, random $k$-fold cross-validation is inappropriate. The standard
+design splits the sample into training, validation and test periods, refits the model periodically with an expanding
+or rolling window, chooses tuning parameters on the validation period and evaluates only on the subsequent test
+period. All predictors must be available at the forecast origin: accounting variables require publication lags,
+macroeconomic data should be real-time vintages, and any standardization or rank transformation must use only
+contemporaneous cross-sections or past data. Testing many models and specifications on the same data invites data
+snooping, addressed by the reality check, the superior predictive ability test \citep{Hansen2005} and the model
+confidence set.
+
+\subsection{Statistical evaluation}
+For the equity premium, the out-of-sample $R^2$ relative to the historical mean and the Clark--West test of Lecture~1
+apply directly. For individual stocks, \citet{GKX2020} use the pooled statistic
+\begin{equation}
+R^2_{OS}=1-\frac{\sum_{(i,t)\in\text{test}}(r_{i,t+1}-\hat r_{i,t+1})^2}{\sum_{(i,t)\in\text{test}}r_{i,t+1}^2},
+\end{equation}
+whose benchmark is a forecast of zero, because historical average returns of individual stocks are too noisy to be a
+sensible benchmark. For US stocks over 1957--2016 they report monthly pooled $R^2_{OS}$ between roughly 0.1\% and 0.4\%,
+with trees and neural networks outperforming linear models, and larger gains for predicting aggregate portfolios.
+
+\subsection{Economic evaluation}
+Predictions are translated into portfolios: stocks are sorted into deciles on $\hat r_{i,t+1}$ and the long--short
+return, its Sharpe ratio and its alpha relative to standard factor models are reported, preferably with value
+weighting and after accounting for turnover and transaction costs, since ML signals tend to load on small and illiquid
+stocks. For market timing, the certainty-equivalent return of a mean--variance investor measures the value of the
+forecasts. \citet{KMZ2024} show that, in high dimensions, very complex models can deliver negative $R^2_{OS}$ and yet
+positive economic value, because portfolio performance depends on the covariance between forecasts and returns rather
+than on the size of forecast errors.
+
+\subsection{Interpretation}
+Variable importance can be measured by the drop in $R^2$ when a predictor is set to zero or randomly permuted; partial
+dependence and accumulated local effect plots describe marginal effects; and SHAP values \citep{LundbergLee2017}
+decompose each prediction additively among predictors. In \citet{GKX2020} the dominant predictors are price trends
+(momentum and short-term reversal), liquidity (size, volume, bid--ask spread) and volatility.
+
+\subsection{Pitfalls}
+Proper validation does not prevent overfitting through the researcher's own choices. Predictability decays after
+publication \citep{McLeanPontiff2016}. Emerging markets such as Brazil have few stocks and short histories, which calls
+for strong regularization, pooled models and possibly transfer learning from larger markets. Finally, inference on
+parameters estimated with ML requires dedicated methods such as double/debiased machine learning \citep{DML2018}.
+Machine learning is best seen as a powerful measurement tool for conditional expected returns, to be combined with
+economic structure.
+
+\section*{Exercises}
+\begin{exercise}
+Show that ridge regression shrinks the OLS coefficients along the principal components of $\bb X$ by the factor
+$d_j^2/(d_j^2+\lambda)$, where $d_j$ are the singular values of $\bb X$.
+\end{exercise}
+\begin{exercise}
+Explain why the pooled $R^2_{OS}$ of \citet{GKX2020} uses zero rather than the historical mean as the benchmark, and
+what this implies for comparing it with the $R^2_{OS}$ of Lecture~1.
+\end{exercise}
+\begin{exercise}
+Design a validation scheme for a Brazilian stock panel with 150 stocks and 20 years of monthly data. Which models would
+you consider and how would you control look-ahead bias in accounting data?
+\end{exercise}
+
+\begin{thebibliography}{99}\small
+\bibitem[Breiman(2001)]{Breiman2001} Breiman, L. (2001). Random forests. \textit{Machine Learning}, 45, 5--32.
+\bibitem[Chen et~al.(2024)]{CPZ2024} Chen, L., Pelger, M. and Zhu, J. (2024). Deep learning in asset pricing. \textit{Management Science}, 70, 714--750.
+\bibitem[Chernozhukov et~al.(2018)]{DML2018} Chernozhukov, V., Chetverikov, D., Demirer, M., Duflo, E., Hansen, C., Newey, W. and Robins, J. (2018). Double/debiased machine learning for treatment and structural parameters. \textit{Econometrics Journal}, 21, C1--C68.
+\bibitem[Friedman(2001)]{Friedman2001} Friedman, J.~H. (2001). Greedy function approximation: A gradient boosting machine. \textit{Annals of Statistics}, 29, 1189--1232.
+\bibitem[Gu et~al.(2020)]{GKX2020} Gu, S., Kelly, B. and Xiu, D. (2020). Empirical asset pricing via machine learning. \textit{Review of Financial Studies}, 33, 2223--2273.
+\bibitem[Gu et~al.(2021)]{GKX2021} Gu, S., Kelly, B. and Xiu, D. (2021). Autoencoder asset pricing models. \textit{Journal of Econometrics}, 222, 429--450.
+\bibitem[Hansen(2005)]{Hansen2005} Hansen, P.~R. (2005). A test for superior predictive ability. \textit{Journal of Business \& Economic Statistics}, 23, 365--380.
+\bibitem[Kelly et~al.(2024)]{KMZ2024} Kelly, B., Malamud, S. and Zhou, K. (2024). The virtue of complexity in return prediction. \textit{Journal of Finance}, 79, 459--503.
+\bibitem[Kelly and Pruitt(2013)]{KellyPruitt2013} Kelly, B. and Pruitt, S. (2013). Market expectations in the cross-section of present values. \textit{Journal of Finance}, 68, 1721--1756.
+\bibitem[Kelly and Pruitt(2015)]{KellyPruitt2015} Kelly, B. and Pruitt, S. (2015). The three-pass regression filter: A new approach to forecasting using many predictors. \textit{Journal of Econometrics}, 186, 294--316.
+\bibitem[Kelly et~al.(2019)]{KPS2019} Kelly, B., Pruitt, S. and Su, Y. (2019). Characteristics are covariances: A unified model of risk and return. \textit{Journal of Financial Economics}, 134, 501--524.
+\bibitem[Kelly and Xiu(2023)]{KellyXiu2023} Kelly, B. and Xiu, D. (2023). Financial machine learning. \textit{Foundations and Trends in Finance}, 13, 205--363.
+\bibitem[Lundberg and Lee(2017)]{LundbergLee2017} Lundberg, S.~M. and Lee, S.-I. (2017). A unified approach to interpreting model predictions. \textit{Advances in Neural Information Processing Systems}, 30.
+\bibitem[McLean and Pontiff(2016)]{McLeanPontiff2016} McLean, R.~D. and Pontiff, J. (2016). Does academic research destroy stock return predictability? \textit{Journal of Finance}, 71, 5--32.
+\bibitem[Nagel(2021)]{Nagel2021} Nagel, S. (2021). \textit{Machine Learning in Asset Pricing}. Princeton University Press.
+\bibitem[Rapach et~al.(2010)]{RSZ2010} Rapach, D.~E., Strauss, J.~K. and Zhou, G. (2010). Out-of-sample equity premium prediction: Combination forecasts and links to the real economy. \textit{Review of Financial Studies}, 23, 821--862.
+\end{thebibliography}
+\end{document}
